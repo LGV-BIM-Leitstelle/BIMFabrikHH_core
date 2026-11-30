@@ -26,12 +26,12 @@ class Pset_Objektinformation_Lebensraum(PropertySetTemplate):
     log: int = Field(
         validation_alias=AliasChoices("log", "_LoG"),
         serialization_alias="_LoG",
-        default=100,
+        default=200,
     )
     loi: int = Field(
         validation_alias=AliasChoices("loi", "_LoI"),
         serialization_alias="_LoI",
-        default=300,
+        default=200,
     )
     kartierung_jahr: str = Field(
         validation_alias=AliasChoices("kartierung_jahr", "_KartierungJahr"),
@@ -112,7 +112,7 @@ class Pset_Objektinformation_Biotop(Pset_Objektinformation_Lebensraum):
         default="Biotop",
     )
 
-    biotop_nr: int = Field(
+    biotop_nr: str = Field(
         validation_alias=AliasChoices("biotop_nr", "biotopnummer", "_Biotopnummer", "_BiotopNummer"),
         serialization_alias="_Biotopnummer",
     )
@@ -156,24 +156,41 @@ class Pset_Objektinformation_Biotop(Pset_Objektinformation_Lebensraum):
         serialization_alias="_BiotopgesamtwertBedeutung",
         default=UNDEFINED,
     )
-    gefaehrdung_status: str = Field(
-        validation_alias=AliasChoices("gefaehrdung_status", "gefaerdung_status", "_GefaehrdungStatus"),
-        serialization_alias="_GefaehrdungStatus",
+    gefaehrdungsstatus: str = Field(
+        validation_alias=AliasChoices("gefaehrdungsstatus", "_Gefaehrdungsstatus"),
+        serialization_alias="_Gefaehrdungsstatus",
         default=UNDEFINED,
     )
     ist_gesetzl_gesch_biotop: bool = Field(
         validation_alias=AliasChoices("ist_gesetzl_gesch_biotop", "_IstGesetzlgeschBiotop"),
         serialization_alias="_IstGesetzlgeschBiotop",
     )
-    ist_gesetzl_gesch_biotop_landesrecht: str = Field(
-        validation_alias=AliasChoices("ist_gesetzl_gesch_biotop_landesrecht", "_IstGesetzlgeschBiotopLandesrecht"),
-        serialization_alias="_IstGesetzlgeschBiotopLandesrecht",
+    schutzgrad: str = Field(
+        validation_alias=AliasChoices("schutzgrad", "gesetzl_gesch_biotop_schutzgrad", "_GesetzlgeschBiotopSchutzgrad"),
+        serialization_alias="_GesetzlgeschBiotopSchutzgrad",
+        default=UNDEFINED,
+    )
+    rechtsgrundlage: str = Field(
+        validation_alias=AliasChoices(
+            "rechtsgrundlage", "gesetzl_gesch_biotop_rechtsgrundlage", "_GesetzlgeschBiotopRechtsgrundlage"
+        ),
+        serialization_alias="_GesetzlgeschBiotopRechtsgrundlage",
         default=UNDEFINED,
     )
     # A plain number in hectares: a pint quantity would be written in m² (SI) under this ``_ha`` name.
     biotop_groesse_ha: Optional[float] = Field(
         validation_alias=AliasChoices("biotop_groesse_ha", "_BiotopGroesse_ha"),
         serialization_alias="_BiotopGroesse_ha",
+        default=None,
+    )
+    biotop_laenge_m: Optional[float] = Field(
+        validation_alias=AliasChoices("biotop_laenge_m", "_BiotopLaenge_m"),
+        serialization_alias="_BiotopLaenge_m",
+        default=None,
+    )
+    biotop_breite_m: Optional[float] = Field(
+        validation_alias=AliasChoices("biotop_breite_m", "_BiotopBreite_m"),
+        serialization_alias="_BiotopBreite_m",
         default=None,
     )
 

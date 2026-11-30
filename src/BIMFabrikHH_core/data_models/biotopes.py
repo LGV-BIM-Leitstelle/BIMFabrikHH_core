@@ -45,7 +45,9 @@ _BIOTOPE_HH_DESCRIPTIONS_FILE = "biotope_descriptions_HH.json"
 _BIOTOPE_HH_BKOMPV_FILE = "biotope_code_HH_to_BKompV.json"
 _BIOTOPE_BKOMPV_DESCRIPTIONS_FILE = "biotope_descriptions_BKompV.json"
 
-_BIOTOP_BEWERTUNG_HH = "Biotopbewertung für die Biotopkartierung Hamburg"
+_BIOTOP_BEWERTUNG_HH = "Biotopbewertung Hamburg (Wertstufen 1–9)"
+_BIOTOP_KARTIERER = "Biotopkartierung Hamburg / BUKEA"
+_BIOTOP_ERHEBUNGSMETHODE = "Biotopkartierung"
 
 UNDEFINED = "undefiniert"
 
@@ -329,7 +331,7 @@ def build_biotope_hyperlink(url: str, id_biotop: int) -> Pset_Hyperlink:
         ``Pset_Hyperlink`` with the URL and a German remark.
     """
     if url:
-        bemerkung = f"Link zum Erhebungsbogen für Biotop {id_biotop}."
+        bemerkung = f"Biotop-Erhebungsbogen (PDF) für Biotop {id_biotop}."
     else:
         bemerkung = f"Kein Erhebungsbogen verfügbar für Biotop {id_biotop}."
     return Pset_Hyperlink(hyperlink_001=url, hyperlink_001_bemerkung=bemerkung)
@@ -356,35 +358,35 @@ def _record_with_psets_from_payload(payload: Dict[str, Any], biotope_name_mappin
     nebenbiotoptyp_land_codes: List[str] = [
         nebenbiotoptyp.strip() for nebenbiotoptyp in record.nebenbiotoptypen.split(",") if nebenbiotoptyp.strip()
     ]
-    nebenbiotoptyp_land_names: List[str] = [
-        map_biotope_type_hh_descriptions(nebenbiotoptyp_code, biotope_name_mapping)
-        for nebenbiotoptyp_code in nebenbiotoptyp_land_codes
-    ]
+    # nebenbiotoptyp_land_names: List[str] = [
+    #     map_biotope_type_hh_descriptions(nebenbiotoptyp_code, biotope_name_mapping)
+    #     for nebenbiotoptyp_code in nebenbiotoptyp_land_codes
+    # ]
 
-    biotoptyp_land_code_combined = _combine_haupt_and_neben_biotopes(
-        hauptbiotoptyp_land_code, nebenbiotoptyp_land_codes
-    )
-    biotoptyp_land_name_combined = _combine_haupt_and_neben_biotopes(
-        hauptbiotoptyp_land_name, nebenbiotoptyp_land_names
-    )
+    # biotoptyp_land_code_combined = _combine_haupt_and_neben_biotopes(
+    #     hauptbiotoptyp_land_code, nebenbiotoptyp_land_codes
+    # )
+    # biotoptyp_land_name_combined = _combine_haupt_and_neben_biotopes(
+    #     hauptbiotoptyp_land_name, nebenbiotoptyp_land_names
+    # )
 
     hauptbiotoptyp_bkompv_code = map_biotope_type_bkompv_codes(hauptbiotoptyp_land_code)
     hauptbiotoptyp_bkompv_name = map_biotope_type_bkompv_descriptions(hauptbiotoptyp_bkompv_code)
     nebenbiotoptyp_bkompv_codes: List[str] = [
         map_biotope_type_bkompv_codes(land_code) for land_code in nebenbiotoptyp_land_codes
     ]
-    nebenbiotoptyp_bkompv_names: List[str] = [
-        map_biotope_type_bkompv_descriptions(bkompv_code) for bkompv_code in nebenbiotoptyp_bkompv_codes
-    ]
+    # nebenbiotoptyp_bkompv_names: List[str] = [
+    #     map_biotope_type_bkompv_descriptions(bkompv_code) for bkompv_code in nebenbiotoptyp_bkompv_codes
+    # ]
 
-    biotoptyp_bkompv_code_combined = _combine_haupt_and_neben_biotopes(
-        hauptbiotoptyp_bkompv_code, nebenbiotoptyp_bkompv_codes
-    )
-    biotoptyp_bkompv_name_combined = _combine_haupt_and_neben_biotopes(
-        hauptbiotoptyp_bkompv_name, nebenbiotoptyp_bkompv_names
-    )
+    # biotoptyp_bkompv_code_combined = _combine_haupt_and_neben_biotopes(
+    #     hauptbiotoptyp_bkompv_code, nebenbiotoptyp_bkompv_codes
+    # )
+    # biotoptyp_bkompv_name_combined = _combine_haupt_and_neben_biotopes(
+    #     hauptbiotoptyp_bkompv_name, nebenbiotoptyp_bkompv_names
+    # )
 
-    protection_status_landesrecht = (
+    schutzgrad = (
         "nicht geschützt"
         if not record.is_protected
         else (
@@ -405,23 +407,28 @@ def _record_with_psets_from_payload(payload: Dict[str, Any], biotope_name_mappin
 
     pset_objektinfo = Pset_Objektinformation_Biotop(
         kartierung_jahr=kartierung_jahr,
-        biotopnummer=record.id_biotop,  # id_biotop is unique, in contrast to biotop_nr.
+        kartierer=_BIOTOP_KARTIERER,
+        erhebungsmethode=_BIOTOP_ERHEBUNGSMETHODE,
+        biotopnummer=f"{record.dk5}/{record.biotop_nr}",
         abschnitt_nr=record.abschnitt,
-        biotoptyp_bkompv_code=biotoptyp_bkompv_code_combined or UNDEFINED,
-        biotoptyp_bkompv_name=biotoptyp_bkompv_name_combined or UNDEFINED,
-        biotoptyp_land_code=biotoptyp_land_code_combined or UNDEFINED,
-        biotoptyp_land_name=biotoptyp_land_name_combined or UNDEFINED,
+        biotoptyp_bkompv_code=hauptbiotoptyp_bkompv_code or UNDEFINED,
+        biotoptyp_bkompv_name=hauptbiotoptyp_bkompv_name or UNDEFINED,
+        biotoptyp_land_code=hauptbiotoptyp_land_code or UNDEFINED,
+        biotoptyp_land_name=hauptbiotoptyp_land_name or UNDEFINED,
         biotop_gesamtwert=str(record.gesamtbewertung) if record.gesamtbewertung is not None else UNDEFINED,
         biotop_gesamtwert_bedeutung=BEWERTUNG_DICT.get(str(record.gesamtbewertung), UNDEFINED),
-        biotop_gesamtwert_liste=str(_BIOTOP_BEWERTUNG_HH),
-        gefaehrdung_status=record.erhaltungszustand_bfn or record.erhaltungszustand_bfn_abw or UNDEFINED,
+        biotop_gesamtwert_liste=_BIOTOP_BEWERTUNG_HH,
+        gefaehrdungsstatus=record.erhaltungszustand_bfn or record.erhaltungszustand_bfn_abw or UNDEFINED,
         ist_gesetzl_gesch_biotop=record.is_protected,
-        ist_gesetzl_gesch_biotop_landesrecht=protection_status_landesrecht,
+        schutzgrad=schutzgrad,
+        rechtsgrundlage=record.paragraf.strip() if record.paragraf else UNDEFINED,
         biotop_groesse_ha=(
             record.flaeche_oder_laenge / 10_000
             if record.shape_type == BiotopeShape.AREA and record.flaeche_oder_laenge is not None
             else None
         ),
+        biotop_laenge_m=(record.flaeche_oder_laenge if record.shape_type == BiotopeShape.LINES else None),
+        biotop_breite_m=record.breite_lineares_objekt if record.shape_type == BiotopeShape.LINES else None,
         ist_ffh_lebensraum=record.code_ffh_lebensraumtyp_bfn is not None,
     )
 
