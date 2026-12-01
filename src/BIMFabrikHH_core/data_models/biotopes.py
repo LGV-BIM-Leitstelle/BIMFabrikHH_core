@@ -44,6 +44,8 @@ ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 _BIOTOPE_HH_DESCRIPTIONS_FILE = "biotope_descriptions_HH.json"
 _BIOTOPE_HH_BKOMPV_FILE = "biotope_code_HH_to_BKompV.json"
 _BIOTOPE_BKOMPV_DESCRIPTIONS_FILE = "biotope_descriptions_BKompV.json"
+_FFH_LEBENSRAUM_DESCRIPTIONS_FILE = "ffh_lebensraum_descriptions.json"
+
 
 _BIOTOP_BEWERTUNG_HH = "Biotopbewertung Hamburg (Wertstufen 1–9)"
 _BIOTOP_KARTIERER = "Biotopkartierung Hamburg / BUKEA"
@@ -271,6 +273,15 @@ def load_biotope_bkompv_descriptions_mapping() -> Dict[str, str]:
     return _load_config_json(_BIOTOPE_BKOMPV_DESCRIPTIONS_FILE)
 
 
+@lru_cache(maxsize=1)
+def load_ffh_lebensraum_descriptions_mapping() -> Dict[str, str]:
+    """Load the table mapping FFH lebensraum codes to their descriptions, based on
+    (https://www.bfn.de/sites/default/files/2022-05/5_lebensraumtypenliste_20180925_pac.pdf);
+    empty dict when the file is missing.
+    """
+    return _load_config_json(_FFH_LEBENSRAUM_DESCRIPTIONS_FILE)
+
+
 def map_biotope_type_hh_descriptions(biotope_code: str, biotope_mapping: Optional[Dict[str, str]] = None) -> str:
     """Map a Hamburg biotope type code to its description, e.g. "NRT" -> "Schilf-Röhricht der Tide-Elbe".
 
@@ -301,6 +312,28 @@ def map_biotope_type_bkompv_descriptions(biotope_code: str, biotope_mapping: Opt
     mapping = biotope_mapping if biotope_mapping is not None else load_biotope_bkompv_descriptions_mapping()
 
     return mapping.get(text, "")
+
+
+def map_ffh_lebensraum_descriptions(
+    ffh_code: str, ffh_mapping: Optional[Dict[str, str]] = None, use_short_description: bool = False
+) -> dict:
+    """Map a FFH lebensraum code to its official description according to the FFH-Richtlinie,
+    or to its common short description used by the Bundesamt für Naturschutz, e.g.
+    "1110" -> "Sandbänke mit nur schwacher ständiger Überspülung durch Meerwasser"
+    "1110" -> "Überspülte Sandbänke"
+
+    Args:
+        ffh_code: FFH code used by the FFH-Richtlinie
+        ffh_mapping: Table from :func:`load_ffh_lebensraum_descriptions_mapping`
+        use_short_description: If True, return the short description instead of the full description.
+
+    Returns:
+        FFH Lebensraum description string.
+    """
+    text = (ffh_code or "").strip()
+    mapping = ffh_mapping if ffh_mapping is not None else load_ffh_lebensraum_descriptions_mapping()
+
+    return mapping.get(text, {}).get("kurzbezeichnung" if use_short_description else "bezeichnung", "")
 
 
 def map_biotope_type_bkompv_codes(biotope_code: str, biotope_mapping: Optional[Dict[str, str]] = None) -> str:
@@ -353,6 +386,8 @@ def _record_with_psets_from_payload(payload: Dict[str, Any], biotope_name_mappin
     record = BiotopeRecord.model_validate(payload)
     from BIMFabrikHH_core.data_models.pydantic_psets_biotopes import Pset_Objektinformation_Biotop
 
+    bemerkung_list = []
+
     hauptbiotoptyp_land_code = record.hauptbiotoptyp
     hauptbiotoptyp_land_name = map_biotope_type_hh_descriptions(hauptbiotoptyp_land_code, biotope_name_mapping)
     nebenbiotoptyp_land_codes: List[str] = [
@@ -386,6 +421,9 @@ def _record_with_psets_from_payload(payload: Dict[str, Any], biotope_name_mappin
     #     hauptbiotoptyp_bkompv_name, nebenbiotoptyp_bkompv_names
     # )
 
+    # If the biotope is not protected, any value in ``schutzstatus_teilweise`` is ignored.
+    # If it is protected, the existance/value of ``schutzstatus_teilweise`` is used to determine whether the biotope is partially or fully protected.
+
     schutzgrad = (
         "nicht geschützt"
         if not record.is_protected
@@ -395,7 +433,7 @@ def _record_with_psets_from_payload(payload: Dict[str, Any], biotope_name_mappin
             else (
                 "vollständig geschützt"
                 if record.schutzstatus_teilweise is None or record.schutzstatus_teilweise.strip().lower() == "nein"
-                else str(record.schutzstatus_teilweise)
+                else "unbekannt"
             )
         )
     )
@@ -409,7 +447,7 @@ def _record_with_psets_from_payload(payload: Dict[str, Any], biotope_name_mappin
         kartierung_jahr=kartierung_jahr,
         kartierer=_BIOTOP_KARTIERER,
         erhebungsmethode=_BIOTOP_ERHEBUNGSMETHODE,
-        biotopnummer=f"{record.dk5}/{record.biotop_nr}",
+        biotopnummer=f"DK5 {record.dk5}/{record.biotop_nr}",
         abschnitt_nr=record.abschnitt,
         biotoptyp_bkompv_code=hauptbiotoptyp_bkompv_code or UNDEFINED,
         biotoptyp_bkompv_name=hauptbiotoptyp_bkompv_name or UNDEFINED,
@@ -418,7 +456,8 @@ def _record_with_psets_from_payload(payload: Dict[str, Any], biotope_name_mappin
         biotop_gesamtwert=str(record.gesamtbewertung) if record.gesamtbewertung is not None else UNDEFINED,
         biotop_gesamtwert_bedeutung=BEWERTUNG_DICT.get(str(record.gesamtbewertung), UNDEFINED),
         biotop_gesamtwert_liste=_BIOTOP_BEWERTUNG_HH,
-        gefaehrdungsstatus=record.erhaltungszustand_bfn or record.erhaltungszustand_bfn_abw or UNDEFINED,
+        gefaehrdungsstatus=UNDEFINED,
+        gefaehrdungsgrundlage=UNDEFINED,
         ist_gesetzl_gesch_biotop=record.is_protected,
         schutzgrad=schutzgrad,
         rechtsgrundlage=record.paragraf.strip() if record.paragraf else UNDEFINED,
@@ -434,14 +473,19 @@ def _record_with_psets_from_payload(payload: Dict[str, Any], biotope_name_mappin
 
     if record.code_ffh_lebensraumtyp_bfn is not None:
         pset_objektinfo.ffh_lebensraum_eu_code = record.code_ffh_lebensraumtyp_bfn
-        pset_objektinfo.ffh_lebensraum_typ = UNDEFINED  # TODO: Map FFH code to description, if available.
+        pset_objektinfo.ffh_lebensraum_typ = (
+            map_ffh_lebensraum_descriptions(record.code_ffh_lebensraumtyp_bfn, use_short_description=False) or UNDEFINED
+        )
+        pset_objektinfo.bewertung_beeintraechtigungen = UNDEFINED
+        pset_objektinfo.erhaltungszustand = record.erhaltungszustand_bfn or UNDEFINED
+        pset_objektinfo.ist_prioritaerer_lebensraumtyp = UNDEFINED
+        if record.erhaltungszustand_bfn_abw is not None:
+            text = f"Einstufung des Erhaltungszustands des FFH-Lebensraumtyps weicht von der Standardbewertung ab. Der abweichende Zustand lautet: {record.erhaltungszustand_bfn_abw}"
+            bemerkung_list.append(text)
         pset_objektinfo.vollstaendigkeit_arteninventar = UNDEFINED
         pset_objektinfo.vollstaendigkeit_habitatstruktur = UNDEFINED
-        pset_objektinfo.bewertung_beeintraechtigungen = UNDEFINED
-        pset_objektinfo.erhaltungszustand = (
-            record.erhaltungszustand_bfn or record.erhaltungszustand_bfn_abw or UNDEFINED
-        )
-        pset_objektinfo.ist_prioritaerer_lebensraumtyp = UNDEFINED
+
+    pset_objektinfo.bemerkung = "; ".join(str(b) for b in bemerkung_list if b) if bemerkung_list else UNDEFINED
 
     pset_hyperlink = build_biotope_hyperlink(url=record.biotopbogen, id_biotop=record.id_biotop)
 

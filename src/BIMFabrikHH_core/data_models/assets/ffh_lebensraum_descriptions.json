@@ -1,0 +1,374 @@
+{
+    "1110": {
+        "bezeichnung": "Sandbänke mit nur schwacher ständiger Überspülung durch Meerwasser",
+        "kurzbezeichnung": "Überspülte Sandbänke"
+    },
+    "1130": {
+        "bezeichnung": "Ästuarien",
+        "kurzbezeichnung": "Ästuarien"
+    },
+    "1140": {
+        "bezeichnung": "Vegetationsfreies Schlick-, Sand- und Mischwatt",
+        "kurzbezeichnung": "Vegetationsfreies Schlick-, Sand- und Mischwatt"
+    },
+    "1150": {
+        "bezeichnung": "Lagunen des Küstenraumes (Strandseen)",
+        "kurzbezeichnung": "Lagunen (Strandseen)"
+    },
+    "1160": {
+        "bezeichnung": "Flache große Meeressarme und -buchten (Flachwasserzonen und Seegraswiesen)",
+        "kurzbezeichnung": "Flache große Meeresarme und -buchten"
+    },
+    "1170": {
+        "bezeichnung": "Riffe",
+        "kurzbezeichnung": "Riffe"
+    },
+    "1210": {
+        "bezeichnung": "Einjährige Spülsäume",
+        "kurzbezeichnung": "Einjährige Spülsäume"
+    },
+    "1220": {
+        "bezeichnung": "Mehrjährige Vegetation der Kiesstrände",
+        "kurzbezeichnung": "Mehrjährige Vegetation der Geröll-, Kies- und Blockstrände"
+    },
+    "1230": {
+        "bezeichnung": "Atlantik-Felsküsten und Ostsee-Fels- und Steil-Küsten mit Vegetation",
+        "kurzbezeichnung": "Fels- und Steilküsten mit Vegetation"
+    },
+    "1310": {
+        "bezeichnung": "Pioniervegetation mit Salicornia und anderen einjährigen Arten auf Schlamm und Sand (Quellerwatt)",
+        "kurzbezeichnung": "Quellerwatt"
+    },
+    "1320": {
+        "bezeichnung": "Schlickgrasbestände (Spartinion maritimae)",
+        "kurzbezeichnung": "Schlickgrasbestände"
+    },
+    "1330": {
+        "bezeichnung": "Atlantische Salzwiesen (Glauco-Puccinellietalia maritimae)",
+        "kurzbezeichnung": "Atlantische Salzwiesen"
+    },
+    "1340": {
+        "bezeichnung": "Salzwiesen im Binnenland",
+        "kurzbezeichnung": "Binnenland-Salzstellen"
+    },
+    "2110": {
+        "bezeichnung": "Primärdünen",
+        "kurzbezeichnung": "Primärdünen"
+    },
+    "2120": {
+        "bezeichnung": "Weißdünen mit Strandhafer (Ammophila arenaria)",
+        "kurzbezeichnung": "Weißdünen mit Strandhafer"
+    },
+    "2130": {
+        "bezeichnung": "Festliegende Küstendünen mit krautiger Vegetation (Graudünen)",
+        "kurzbezeichnung": "Graudünen mit krautiger Vegetation"
+    },
+    "2140": {
+        "bezeichnung": "Entkalkte Dünen mit Empetrum nigrum",
+        "kurzbezeichnung": "Küstendünen mit Krähenbeere"
+    },
+    "2150": {
+        "bezeichnung": "Festliegende entkalkte Dünen der atlantischen Zone (Calluno-Ulicetea)",
+        "kurzbezeichnung": "Küstendünen mit Besenheide"
+    },
+    "2160": {
+        "bezeichnung": "Dünen mit Hippophaë rhamnoides",
+        "kurzbezeichnung": "Dünen mit Sanddorn"
+    },
+    "2170": {
+        "bezeichnung": "Dünen mit Salix repens ssp. argentea (Salicion arenariae)",
+        "kurzbezeichnung": "Dünen mit Kriech-Weide"
+    },
+    "2180": {
+        "bezeichnung": "Bewaldete Dünen der atlantischen, kontinentalen und borealen Region",
+        "kurzbezeichnung": "Bewaldete Küstendünen"
+    },
+    "2190": {
+        "bezeichnung": "Feuchte Dünentäler",
+        "kurzbezeichnung": "Feuchte Dünentäler"
+    },
+    "2310": {
+        "bezeichnung": "Trockene Sandheiden mit Calluna und Genista [Dünen im Binnenland]",
+        "kurzbezeichnung": "Sandheiden mit Besenheide und Ginster auf Binnendünen"
+    },
+    "2320": {
+        "bezeichnung": "Trockene Sandheiden mit Calluna und Empetrum nigrum [Dünen im Binnenland]",
+        "kurzbezeichnung": "Sandheiden mit Krähenbeere auf Binnendünen"
+    },
+    "2330": {
+        "bezeichnung": "Dünen mit offenen Grasflächen mit Corynephorus und Agrostis [Dünen im Binnenland]",
+        "kurzbezeichnung": "Offene Grasflächen mit Silbergras und Straußgras auf Binnendünen"
+    },
+    "3110": {
+        "bezeichnung": "Oligotrophe, sehr schwach mineralische Gewässer der Sandebenen (Littorelletalia uniflorae)",
+        "kurzbezeichnung": "Sehr nährstoff- und basenarme Stillgewässer mit Strandlings-Gesellschaften"
+    },
+    "3130": {
+        "bezeichnung": "Oligo- bis mesotrophe stehende Gewässer mit Vegetation der Littorelletea uniflorae und/oder der Isoeto-Nanojuncetea",
+        "kurzbezeichnung": "Nährstoffarme bis mäßig nährstoffreiche Stillgewässer mit Strandlings- oder Zwergbinsen-Gesellschaften"
+    },
+    "3140": {
+        "bezeichnung": "Oligo- bis mesotrophe kalkhaltige Gewässer mit benthischer Vegetation aus Armleuchteralgen",
+        "kurzbezeichnung": "Nährstoffarme bis mäßig nährstoffreiche kalkhaltige Stillgewässer mit Armleuchteralgen"
+    },
+    "3150": {
+        "bezeichnung": "Natürliche eutrophe Seen mit einer Vegetation des Magnopotamions oder Hydrocharitions",
+        "kurzbezeichnung": "Natürliche und naturnahe nährstoffreiche Stillgewässer mit Laichkraut- oder Froschbiss-Gesellschaften"
+    },
+    "3160": {
+        "bezeichnung": "Dystrophe Seen und Teiche",
+        "kurzbezeichnung": "Dystrophe Stillgewässer"
+    },
+    "3180": {
+        "bezeichnung": "Turloughs",
+        "kurzbezeichnung": "Temporäre Karstseen und –tümpel"
+    },
+    "3190": {
+        "bezeichnung": "Gipskarstseen auf gipshaltigem Untergrund",
+        "kurzbezeichnung": "Gipskarstseen auf gipshaltigem Untergrund"
+    },
+    "3220": {
+        "bezeichnung": "Alpine Flüsse mit krautiger Ufervegetation",
+        "kurzbezeichnung": "Alpine Flüsse mit krautiger Ufervegetation"
+    },
+    "3230": {
+        "bezeichnung": "Alpine Flüsse mit Ufergehölzen von Myricaria germanica",
+        "kurzbezeichnung": "Alpine Flüsse mit Ufergehölzen mit Deutscher Tamariske"
+    },
+    "3240": {
+        "bezeichnung": "Alpine Flüsse mit Ufergehölzen von Salix elaeagnos",
+        "kurzbezeichnung": "Alpine Flüsse mit Ufergehölzen der Lavendelweide"
+    },
+    "3260": {
+        "bezeichnung": "Flüsse der planaren bis montanen Stufe mit Vegetation des Ranunculion fluitantis und des Callitricho-Batrachion",
+        "kurzbezeichnung": "Fließgewässer mit flutender Wasservegetation"
+    },
+    "3270": {
+        "bezeichnung": "Flüsse mit Schlammbänken mit Vegetation des Chenopodion rubri p.p. und des Bidention p.p.",
+        "kurzbezeichnung": "Flüsse mit Gänsefuß- und Zweizahn-Gesellschaften auf Schlammbänken"
+    },
+    "4010": {
+        "bezeichnung": "Feuchte Heiden des nordatlantischen Raumes mit Erica tetralix",
+        "kurzbezeichnung": "Feuchte Heiden mit Glockenheide"
+    },
+    "4030": {
+        "bezeichnung": "Trockene europäische Heiden",
+        "kurzbezeichnung": "Trockene Heiden"
+    },
+    "4060": {
+        "bezeichnung": "Alpine und boreale Heiden",
+        "kurzbezeichnung": "Alpine und boreale Heiden"
+    },
+    "4070": {
+        "bezeichnung": "Buschvegetation mit Pinus mugo und Rhododendron hirsutum (MugoRhododendretum)",
+        "kurzbezeichnung": "Latschen- und Alpenrosengebüsche"
+    },
+    "4080": {
+        "bezeichnung": "Subarktische Weidengebüsche",
+        "kurzbezeichnung": "Subarktische Weidengebüsche"
+    },
+    "40A0": {
+        "bezeichnung": "Subkontinentale peripannonische Gebüsche",
+        "kurzbezeichnung": "Subkontinentale peripannonische Gebüsche"
+    },
+    "5110": {
+        "bezeichnung": "Stabile xerothermophile Formationen von Buxus sempervirens an Felsabhängen (Berberidion p.p.)",
+        "kurzbezeichnung": "Buchsbaum-Gebüsche"
+    },
+    "5130": {
+        "bezeichnung": "Formationen von Juniperus communis auf Kalkheiden und -rasen",
+        "kurzbezeichnung": "Wacholderbestände auf Zwergstrauchheiden oder Kalkrasen"
+    },
+    "6110": {
+        "bezeichnung": "Lückige basophile oder Kalk-Pionierrasen (Alysso-Sedion albi)",
+        "kurzbezeichnung": "Basenreiche oder Kalk-Pionierrasen"
+    },
+    "6120": {
+        "bezeichnung": "Trockene, kalkreiche Sandrasen",
+        "kurzbezeichnung": "Subkontinentale basenreiche Sandrasen"
+    },
+    "6130": {
+        "bezeichnung": "Schwermetallrasen (Violetalia calaminariae)",
+        "kurzbezeichnung": "Schwermetallrasen"
+    },
+    "6150": {
+        "bezeichnung": "Boreo-alpines Grasland auf Silikatsubstraten",
+        "kurzbezeichnung": "Boreo-alpines Grasland auf Silikatböden"
+    },
+    "6170": {
+        "bezeichnung": "Alpine und subalpine Kalkrasen",
+        "kurzbezeichnung": "Alpine und subalpine Kalkrasen"
+    },
+    "6210": {
+        "bezeichnung": "Naturnahe Kalk-Trockenrasen und deren Verbuschungsstadien (Festuco Brometalia)(* besondere Bestände mit bemerkenswerten Orchideen)",
+        "kurzbezeichnung": "Kalk-(Halb-)Trockenrasen und ihre Verbuschungsstadien (* orchideenreiche Bestände)"
+    },
+    "6230": {
+        "bezeichnung": "Artenreiche montane Borstgrasrasen (und submontan auf dem europäischen Festland) auf Silikatböden",
+        "kurzbezeichnung": "Artenreiche Borstgrasrasen"
+    },
+    "6240": {
+        "bezeichnung": "Subpannonische Steppen-Trockenrasen",
+        "kurzbezeichnung": "Steppenrasen"
+    },
+    "6410": {
+        "bezeichnung": "Pfeifengraswiesen auf kalkreichem Boden, torfigen und tonig-schluffigen Böden (Molinion caeruleae)",
+        "kurzbezeichnung": "Pfeifengraswiesen"
+    },
+    "6430": {
+        "bezeichnung": "Feuchte Hochstaudenfluren der planaren und montanen bis alpinen Stufe",
+        "kurzbezeichnung": "Feuchte Hochstaudenfluren"
+    },
+    "6440": {
+        "bezeichnung": "Brenndolden-Auenwiesen (Cnidion dubii)",
+        "kurzbezeichnung": "Brenndolden-Auenwiesen"
+    },
+    "6510": {
+        "bezeichnung": "Magere Flachland-Mähwiesen (Alopecurus pratensis, Sanguisorba officinalis)",
+        "kurzbezeichnung": "Magere Flachland-Mähwiesen"
+    },
+    "6520": {
+        "bezeichnung": "Berg-Mähwiesen",
+        "kurzbezeichnung": "Berg-Mähwiesen"
+    },
+    "7110": {
+        "bezeichnung": "Lebende Hochmoore",
+        "kurzbezeichnung": "Lebende Hochmoore"
+    },
+    "7120": {
+        "bezeichnung": "Noch renaturierungsfähige degradierte Hochmoore",
+        "kurzbezeichnung": "Renaturierungsfähige degradierte Hochmoore"
+    },
+    "7140": {
+        "bezeichnung": "Übergangs- und Schwingrasenmoore",
+        "kurzbezeichnung": "Übergangs- und Schwingrasenmoore"
+    },
+    "7150": {
+        "bezeichnung": "Torfmoor-Schlenken (Rhynchosporion)",
+        "kurzbezeichnung": "Torfmoor-Schlenken mit Schnabelbinsen-Gesellschaften"
+    },
+    "7210": {
+        "bezeichnung": "Kalkreiche Sümpfe mit Cladium mariscus und Arten des Caricion davallianae",
+        "kurzbezeichnung": "Sümpfe und Röhrichte mit Schneide"
+    },
+    "7220": {
+        "bezeichnung": "Kalktuffquellen (Cratoneurion)",
+        "kurzbezeichnung": "Kalktuffquellen"
+    },
+    "7230": {
+        "bezeichnung": "Kalkreiche Niedermoore",
+        "kurzbezeichnung": "Kalkreiche Niedermoore"
+    },
+    "7240": {
+        "bezeichnung": "Alpine Pionierformationen des Caricion bicoloris-atrofuscae",
+        "kurzbezeichnung": "Alpine Pionierformationen auf Schwemmböden"
+    },
+    "8110": {
+        "bezeichnung": "Silikatschutthalden der montanen bis nivalen Stufe (Androsecetalia alpinae und Galeopsietalia ladani)",
+        "kurzbezeichnung": "Silikatschutthalden der montanen bis nivalen Stufe"
+    },
+    "8120": {
+        "bezeichnung": "Kalk- und Kalkschieferschutthalden der montanen bis alpinen Stufe (Thlaspietea rotundifolii)",
+        "kurzbezeichnung": "Kalk- und Kalkschiefer-Schutthalden der hochmontanen bis nivalen Stufe"
+    },
+    "8150": {
+        "bezeichnung": "Kieselhaltige Schutthalden der Berglagen Mitteleuropas",
+        "kurzbezeichnung": "Silikatschutthalden der kollinen bis montanen Stufe"
+    },
+    "8160": {
+        "bezeichnung": "Kalkhaltige Schutthalden der collinen bis montanen Stufe Mitteleuropas",
+        "kurzbezeichnung": "Kalkschutthalden der kollinen bis montanen Stufe"
+    },
+    "8210": {
+        "bezeichnung": "Kalkfelsen mit Felsspaltenvegetation",
+        "kurzbezeichnung": "Kalkfelsen mit Felsspaltenvegetation"
+    },
+    "8220": {
+        "bezeichnung": "Silikatfelsen mit Felsspaltenvegetation",
+        "kurzbezeichnung": "Silikatfelsen mit Felsspaltenvegetation"
+    },
+    "8230": {
+        "bezeichnung": "Silikatfelsen mit Pioniervegetation des Sedo-Scleranthion oder des Sedo albi Veronicion dillenii",
+        "kurzbezeichnung": "Silikatfelsen mit Pionierrasen"
+    },
+    "8310": {
+        "bezeichnung": "Nicht touristisch erschlossene Höhlen",
+        "kurzbezeichnung": "Nicht touristisch erschlossene Höhlen"
+    },
+    "8340": {
+        "bezeichnung": "Permanente Gletscher",
+        "kurzbezeichnung": "Gletscher"
+    },
+    "9110": {
+        "bezeichnung": "Hainsimsen-Buchenwald (Luzulo-Fagetum)",
+        "kurzbezeichnung": "Hainsimsen-Buchenwälder"
+    },
+    "9120": {
+        "bezeichnung": "Atlantischer, saurer Buchenwald mit Unterholz aus Stechpalme und gelegentlich Eibe (Quercion robori-petraeae oder Ilici-Fagenion)",
+        "kurzbezeichnung": "Atlantische bodensaure Buchen-Eichenwälder mit Stechpalme"
+    },
+    "9130": {
+        "bezeichnung": "Waldmeister-Buchenwald (Asperulo-Fagetum)",
+        "kurzbezeichnung": "Waldmeister-Buchenwälder"
+    },
+    "9140": {
+        "bezeichnung": "Mitteleuropäischer Subalpiner Buchenwald mit Ahorn und Rumex arifolius",
+        "kurzbezeichnung": "Subalpine Bergahorn-Buchenwälder"
+    },
+    "9150": {
+        "bezeichnung": "Mitteleuropäischer Orchideen-Kalk-Buchenwald (Cephalanthero-Fagion)",
+        "kurzbezeichnung": "Orchideen-Kalk-Buchenwälder"
+    },
+    "9160": {
+        "bezeichnung": "Subatlantischer oder mitteleuropäischer Stieleichenwald oder Eichen-Hainbuchenwald (Carpinion betuli) [Stellario-Carpinetum]",
+        "kurzbezeichnung": "Sternmieren-Eichen-Hainbuchenwälder"
+    },
+    "9170": {
+        "bezeichnung": "Labkraut-Eichen-Hainbuchenwald Galio-Carpinetum",
+        "kurzbezeichnung": "Labkraut-Eichen-Hainbuchenwälder"
+    },
+    "9180": {
+        "bezeichnung": "Schlucht- und Hangmischwälder Tilio-Acerion",
+        "kurzbezeichnung": "Schlucht- und Hangmischwälder"
+    },
+    "9190": {
+        "bezeichnung": "Alte bodensaure Eichenwälder auf Sandebenen mit Quercus robur",
+        "kurzbezeichnung": "Alte bodensaure Eichenwälder auf Sandböden mit Stieleiche"
+    },
+    "91D0": {
+        "bezeichnung": "Moorwälder",
+        "kurzbezeichnung": "Moorwälder"
+    },
+    "91E0": {
+        "bezeichnung": "Auen-Wälder mit Alnus glutinosa und Fraxinus excelsior (Alno-Padion, Alnion in canae, Salicion albae)",
+        "kurzbezeichnung": "Erlen-Eschen- und Weichholzauenwälder"
+    },
+    "91F0": {
+        "bezeichnung": "Hartholzauewälder mit Quercus robur, Ulmus laevis, Ulmus minor, Fraxinus excelsior oder Fraxinus angustifolia (Ulmenion minoris)",
+        "kurzbezeichnung": "Hartholzauenwälder"
+    },
+    "91G0": {
+        "bezeichnung": "Pannonische Wälder mit Quercus petraea und Carpinus betulus [Tilio-Carpinetum]",
+        "kurzbezeichnung": "Subkontinentale bis pannonische Eichen-Hainbuchenwälder"
+    },
+    "91T0": {
+        "bezeichnung": "Mitteleuropäische Flechten-Kiefernwälder",
+        "kurzbezeichnung": "Mitteleuropäische Flechten-Kiefernwälder"
+    },
+    "91U0": {
+        "bezeichnung": "Kiefernwälder der sarmatischen Steppe",
+        "kurzbezeichnung": "Kiefernwälder der sarmatischen Steppe"
+    },
+    "9410": {
+        "bezeichnung": "Montane bis alpine bodensaure Fichtenwälder (Vaccinio-Piceetea)",
+        "kurzbezeichnung": "Montane bis alpine bodensaure Fichtenwälder"
+    },
+    "9420": {
+        "bezeichnung": "Alpiner Lärchen- und/oder Arvenwald",
+        "kurzbezeichnung": "Alpine Lärchen- und/oder Arvenwälder"
+    },
+    "9430": {
+        "bezeichnung": "Montaner und subalpiner Pinus uncinata-Wald (* auf Gips- oder Kalksubstrat)",
+        "kurzbezeichnung": "Montane und subalpine Bergkiefernwälder (*auf Gips- oder Kalksubstrat)"
+    }
+}

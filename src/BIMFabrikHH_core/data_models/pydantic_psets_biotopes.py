@@ -101,6 +101,11 @@ class Pset_Objektinformation_Lebensraum(PropertySetTemplate):
 class Pset_Objektinformation_Biotop(Pset_Objektinformation_Lebensraum):
     """Property set for one Biotopkataster biotope."""
 
+    idebene1: str = Field(
+        validation_alias=AliasChoices("idebene1", "_IDEbene1"),
+        serialization_alias="_IDEbene1",
+        default="Biotop",
+    )
     idebene2: str = Field(
         validation_alias=AliasChoices("idebene2", "_IDEbene2"),
         serialization_alias="_IDEbene2",
@@ -159,6 +164,11 @@ class Pset_Objektinformation_Biotop(Pset_Objektinformation_Lebensraum):
     gefaehrdungsstatus: str = Field(
         validation_alias=AliasChoices("gefaehrdungsstatus", "_Gefaehrdungsstatus"),
         serialization_alias="_Gefaehrdungsstatus",
+        default=UNDEFINED,
+    )
+    gefaehrdungsgrundlage: str = Field(
+        validation_alias=AliasChoices("gefaehrdungsgrundlage", "_BiotopGefaehrdungsgrundlage"),
+        serialization_alias="_BiotopGefaehrdungsgrundlage",
         default=UNDEFINED,
     )
     ist_gesetzl_gesch_biotop: bool = Field(
