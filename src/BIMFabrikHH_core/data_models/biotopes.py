@@ -56,6 +56,7 @@ UNDEFINED = "undefiniert"
 
 # Source: https://www.hamburg.de/resource/blob/1079968/2b87716c8f78cfc971df24d34d837b7e/biotopbewertung-juli-2025-data.pdf
 BEWERTUNG_DICT = {
+    "0": "nicht bewertet",
     "1": "weitgehend unbelebt",
     "2": "extrem verarmt",
     "3": "stark verarmt",
