@@ -7,18 +7,24 @@ two CRSs (e.g. UTM32N ↔ Gauß-Krüger Hamburg). Extracted from
 :meth:`CoordinateTransformer.from_source_to_output` is the output step of the
 apps: the data stays in ``source_epsg`` unless ``output_epsg`` is requested,
 then the finished XY are transformed into it. :attr:`CoordinateTransformer.target_epsg`
-is the CRS written to the IFC header.
+is the CRS written to the IFC header. :meth:`CoordinateTransformer.with_origin`
+adds local coordinates: every output point loses the origin ``(x, y, z)``, and
+:attr:`CoordinateTransformer.coordinate_operation` carries it into the IfcMapConversion,
+unless it goes into the IfcSite placement (``in_site``).
 """
 
 from __future__ import annotations
 
+import copy
 from functools import cached_property, lru_cache
 from typing import Iterable, List, Optional, Sequence, Tuple, Union
 
+import numpy as np
 from pyproj import CRS, Transformer
 
 from BIMFabrikHH_core.config.logging_config import get_logger
 from BIMFabrikHH_core.data_models.pydantic_georeferencing import (
+    CoordinateOperation,
     check_projected_epsg,
     check_source_epsg,
     check_vertical_epsg,
@@ -38,7 +44,8 @@ def _pyproj_transformer(source_crs: CRS, target_crs: CRS) -> Transformer:
 class CoordinateTransformer:
     """Reproject points between a source and target CRS.
 
-    When source and target are the same CRS, coordinates pass through unchanged.
+    When source and target are the same CRS and no origin is set, coordinates
+    pass through unchanged.
     """
 
     def __init__(
@@ -59,7 +66,10 @@ class CoordinateTransformer:
         self.source_crs = source_crs if isinstance(source_crs, CRS) else CRS(source_crs)
         self.target_crs = target_crs if isinstance(target_crs, CRS) else CRS(target_crs)
         self.vertical_epsg = vertical_epsg
-        self.is_identity = self.source_crs == self.target_crs
+        self.same_crs = self.source_crs == self.target_crs
+        self.origin: Optional[Tuple[float, float, float]] = None
+        self.origin_in_site = False
+        self.is_identity = self.same_crs
         self.transformer = _pyproj_transformer(self.source_crs, self.target_crs)
 
     @classmethod
@@ -113,12 +123,36 @@ class CoordinateTransformer:
             raise ValueError(f"Target CRS {self.target_crs.name} has no EPSG code")
         return epsg
 
+    def with_origin(self, origin: Optional[Sequence[float]], *, in_site: bool = False) -> "CoordinateTransformer":
+        """Copy of this transformer whose output is local to ``origin`` ``(x, y, z)`` in the target CRS.
+
+        ``None`` gives the copy without an origin, i.e. map coordinates.
+        ``in_site``: the origin goes into the IfcSite placement instead of the IfcMapConversion.
+        """
+        shifted = copy.copy(self)
+        shifted.origin = None if origin is None else (float(origin[0]), float(origin[1]), float(origin[2]))
+        shifted.origin_in_site = in_site and shifted.origin is not None
+        shifted.is_identity = self.same_crs and shifted.origin is None
+        return shifted
+
+    @property
+    def coordinate_operation(self) -> Optional[CoordinateOperation]:
+        """IfcMapConversion placing the local coordinates at ``origin``; ``None`` without one or ``in_site``."""
+        if self.origin is None or self.origin_in_site:
+            return None
+        x, y, z = self.origin
+        return CoordinateOperation(eastings=x, northings=y, orthogonal_height=z)
+
+    def to_local(self, x: float, y: float, z: float = 0.0) -> Tuple[float, float, float]:
+        """A point already in the target CRS, minus ``origin``."""
+        ox, oy, oz = self.origin or (0.0, 0.0, 0.0)
+        return float(x) - ox, float(y) - oy, float(z) - oz
+
     def transform_point(self, x: float, y: float, z: float = 0.0) -> Tuple[float, float, float]:
-        """Transform a single point; ``z`` passes through unchanged."""
-        if self.is_identity:
-            return float(x), float(y), float(z)
-        x_t, y_t = self.transformer.transform(x, y)
-        return float(x_t), float(y_t), float(z)
+        """Transform a single point; ``z`` only loses the origin height."""
+        if not self.same_crs:
+            x, y = self.transformer.transform(x, y)
+        return self.to_local(x, y, z)
 
     def transform_xy_batch(
         self,
@@ -126,10 +160,18 @@ class CoordinateTransformer:
         ys: Iterable[float],
     ) -> Tuple[List[float], List[float]]:
         """Transform a batch of ``(x, y)`` pairs in one pyproj call."""
-        if self.is_identity:
-            return [float(v) for v in xs], [float(v) for v in ys]
-        xs_t, ys_t = self.transformer.transform(list(xs), list(ys))
-        return [float(v) for v in xs_t], [float(v) for v in ys_t]
+        xs_a = np.fromiter(xs, dtype=float)
+        out = self.transform_xyz_array(np.column_stack((xs_a, np.fromiter(ys, dtype=float), np.zeros_like(xs_a))))
+        return out[:, 0].tolist(), out[:, 1].tolist()
+
+    def transform_xyz_array(self, xyz: np.ndarray) -> np.ndarray:
+        """``(N, 3)`` points: XY into the target CRS in one pyproj call, then all three minus ``origin``."""
+        out = np.array(xyz, dtype=float, copy=True).reshape(-1, 3)
+        if not self.same_crs and len(out):
+            out[:, 0], out[:, 1] = self.transformer.transform(out[:, 0].tolist(), out[:, 1].tolist())
+        if self.origin is not None:
+            out -= np.asarray(self.origin)
+        return out
 
     def transform_ring(self, ring: Sequence[Sequence[float]]) -> List[Tuple[float, float]]:
         """Transform the XY of each ring vertex; extra ordinates are dropped."""
@@ -137,6 +179,14 @@ class CoordinateTransformer:
             return []
         xs, ys = self.transform_xy_batch([p[0] for p in ring], [p[1] for p in ring])
         return list(zip(xs, ys))
+
+
+def local_height(transformer: Optional[CoordinateTransformer]) -> float:
+    """Map height 0 in the output of ``transformer``: minus its origin height, 0 without one.
+
+    Add it to map heights (or extrude from it) when they are not transformed by ``transformer``.
+    """
+    return 0.0 if transformer is None else transformer.to_local(0.0, 0.0)[2]
 
 
 def warn_if_degree_coordinates(

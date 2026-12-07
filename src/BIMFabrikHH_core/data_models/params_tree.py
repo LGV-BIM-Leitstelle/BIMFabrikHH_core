@@ -4,7 +4,13 @@ from pydantic import BaseModel, Field, model_validator
 
 from .params_basepoint import BasepointParams
 from .params_bbox import BoundingBoxParams
-from .pydantic_georeferencing import check_point_in_crs, check_projected_epsg, check_source_epsg, check_vertical_epsg
+from .pydantic_georeferencing import (
+    OriginMode,
+    check_point_in_crs,
+    check_projected_epsg,
+    check_source_epsg,
+    check_vertical_epsg,
+)
 
 
 class ProjectInfos(BaseModel):
@@ -99,6 +105,15 @@ class RequestParams(BaseModel):
             "e.g. the Nullpunkt of a model you already have, so both models share it. x / y are "
             "used as given, z is an absolute height (default 0). Empty: the lower-left corner of "
             "bbox at height 0."
+        ),
+    )
+    origin_mode: OriginMode = Field(
+        default="absolute",
+        description=(
+            "absolute: map coordinates. map_conversion / site: local coordinates around the Nullpunktobjekt "
+            "(basepoint, else the lower-left corner of bbox), which lies at 0 / 0 / 0; its x / y / z in "
+            "the CRS of the IFC goes into the IfcMapConversion (map_conversion) or the IfcSite placement "
+            "(site). Local coordinates need source_epsg."
         ),
     )
 

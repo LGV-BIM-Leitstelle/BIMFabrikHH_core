@@ -8,6 +8,9 @@ from pyproj import CRS, Transformer
 from pyproj.exceptions import CRSError
 
 BboxWgs84 = Tuple[float, float, float, float]
+# Where the Nullpunkt goes: "absolute" keeps map coordinates; "map_conversion" and "site"
+# write local coordinates around it and put it in the IfcMapConversion or the IfcSite placement.
+OriginMode = Literal["absolute", "map_conversion", "site"]
 
 
 @lru_cache(maxsize=64)
