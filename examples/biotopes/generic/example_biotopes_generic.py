@@ -3,7 +3,7 @@
 Loads the Hamburg OGC API FeatureCollections with **EPSG:25832**
 ``response_OGC_flaechenhafte_biotope_nicht_geschuetzt.json``,
 ``response_OGC_flaechenhafte_biotope_geschuetzt.json``,
-``response_OGC_linienhafte_biotope_nicht_geschuetzt.json``,
+``response_OGC_linenhafte_biotope_nicht_geschuetzt.json``,
 ``response_OGC_linienhafte_biotope_geschuetzt.json``,
 ``response_OGC_punkthafte_biotope_nicht_geschuetzt.json``,
 ``response_OGC_punkthafte_biotope_geschuetzt.json``
