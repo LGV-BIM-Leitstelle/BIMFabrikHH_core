@@ -28,11 +28,17 @@ from BIMFabrikHH_core.apps.trees.processing import (
     resolve_tree_dimensions,
     transform_record_positions,
 )
-from BIMFabrikHH_core.core.geometry import place_basepoint
+from BIMFabrikHH_core.core.geometry import local_transformer, place_basepoint
 from BIMFabrikHH_core.core.geometry.tree_objects_generic import RgbTuple, create_tree_element
 from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer, warn_if_degree_coordinates
-from BIMFabrikHH_core.core.model_creator import georeference_options, init_ifc_project, validate_ifc
+from BIMFabrikHH_core.core.model_creator import (
+    georeference_options,
+    georeference_site,
+    init_ifc_project,
+    validate_ifc,
+)
 from BIMFabrikHH_core.data_models import TreeRecord
+from BIMFabrikHH_core.data_models.pydantic_georeferencing import OriginMode
 
 DEFAULT_OUTPUT_NAME = "output_trees_generic.ifc"
 DEFAULT_TRUNK_COLOR: RgbTuple = (112, 69, 46)
@@ -63,6 +69,7 @@ class TreesGenericApp:
         basepoint_size: float = 1.0,
         basepoint_psets: Optional[Dict[str, Any]] = None,
         bbox_wgs84: Optional[Tuple[float, float, float, float]] = None,
+        origin_mode: OriginMode = "absolute",
         tif_files: Optional[Iterable[Union[str, Path]]] = None,
         dgm_folder: Optional[Union[str, Path]] = None,
         default_elevation: float = 0.0,
@@ -106,6 +113,11 @@ class TreesGenericApp:
                 :func:`place_basepoint`.
             bbox_wgs84: Optional ``(min_lon, min_lat, max_lon, max_lat)`` used
                 only when ``basepoint_origin`` is ``None``.
+            origin_mode: ``"absolute"`` writes map coordinates. ``"map_conversion"``
+                and ``"site"`` write local coordinates around the Nullpunktobjekt
+                (``basepoint``, else ``basepoint_origin``, else the ``bbox_wgs84``
+                lower-left), which lies at ``(0, 0, 0)``; its x / y / z goes into
+                the IfcMapConversion or the IfcSite placement. Needs ``source_epsg``.
             tif_files: Optional DGM GeoTIFF names or paths. When set, each
                 tree's Z is sampled from those tiles (no terrain IFC needed).
                 The tiles are EPSG:25832, so ``source_epsg`` must be 25832 or
@@ -136,6 +148,9 @@ class TreesGenericApp:
             )
             if phase_timings is not None:
                 phase_timings["drape_s"] = time.perf_counter() - _t_drape
+        transformer = local_transformer(
+            transformer, origin_mode, basepoint=basepoint, basepoint_origin=basepoint_origin, bbox_wgs84=bbox_wgs84
+        )
         records = transform_record_positions(records, transformer)
 
         _t0 = time.perf_counter()
@@ -176,7 +191,13 @@ class TreesGenericApp:
             phase_timings["prepare_elements_s"] = time.perf_counter() - _t0
 
         _t0 = time.perf_counter()
-        BIMFactoryElement.build_in(model, inst=site, items=tree_elements, on_progress=on_progress)
+        BIMFactoryElement.build_in(
+            model,
+            inst=site,
+            items=tree_elements,
+            on_progress=on_progress,
+            placement_rel_to_container=origin_mode == "site",
+        )
         if phase_timings is not None:
             phase_timings["build_in_s"] = time.perf_counter() - _t0
 
@@ -198,6 +219,7 @@ class TreesGenericApp:
             )
             if phase_timings is not None:
                 phase_timings["basepoint_s"] = time.perf_counter() - _t_bp
+        georeference_site(model, site, transformer)
 
         _t0 = time.perf_counter()
         file_path = model_builder.save_ifc_to_output(DEFAULT_OUTPUT_NAME, output_path=output_path)
