@@ -24,8 +24,8 @@ from lxml import etree
 from BIMFabrikHH_core.apps.city.generic_entity.models import BoundaryPolygon
 from BIMFabrikHH_core.apps.city.helpers import extract_attributes_from_xml
 from BIMFabrikHH_core.apps.city.parser import CityGMLParser
+from BIMFabrikHH_core.apps.city.processing import bbox_in_source_crs
 from BIMFabrikHH_core.config.logging_config import get_logger
-from BIMFabrikHH_core.core.georeferencing.crs_transform import bbox_wgs84_to_epsg25832
 from BIMFabrikHH_core.core.utils.geometry_utils import extract_polygon_with_voids
 from BIMFabrikHH_core.data_models.pydantic_georeferencing import BboxWgs84
 from BIMFabrikHH_core.data_models.pydantic_psets_city_model import TypedCityBuilding
@@ -245,24 +245,25 @@ def parse_typed_gml_files(
     building_id_filter: Optional[str] = None,
     profile: CitygmlProfile = "1.0",
     log_boundary_kinds: bool = False,
+    source_epsg: Optional[int] = 25832,
 ) -> List[TypedCityBuilding]:
     """Parse tiles into typed buildings (semantic boundary polygons preserved).
 
     Args:
         gml_files: CityGML filenames or paths.
         folder_path: Optional folder / URL / mount prefix.
-        bbox_wgs84: Optional crop bbox in WGS84; reprojected to EPSG:25832 for filtering.
+        bbox_wgs84: Optional crop bbox in WGS84; reprojected to ``source_epsg`` for filtering.
         building_id_filter: Optional `gml:id` of a single building.
         profile: `"1.0"` (default) matches Hamburg and Sachsen tiles (CityGML 1.0 / GML 3.1).
             Use `"2.0"` for files declaring `http://www.opengis.net/citygml/building/2.0`.
         log_boundary_kinds: Log polygon counts per boundary surface kind while parsing.
+        source_epsg: CRS of the tiles, used to crop by ``bbox_wgs84``
+            (see :func:`bbox_in_source_crs`). Coordinates are not transformed.
 
     Returns:
         One `TypedCityBuilding` per surviving `gml:id` (dict order preserved per file).
     """
-    bbox_epsg: Optional[BboxUtm] = None
-    if bbox_wgs84 is not None:
-        bbox_epsg = bbox_wgs84_to_epsg25832(bbox_wgs84)
+    bbox_epsg = bbox_in_source_crs(bbox_wgs84, source_epsg)
 
     merged: List[TypedCityBuilding] = []
     seen: set[str] = set()

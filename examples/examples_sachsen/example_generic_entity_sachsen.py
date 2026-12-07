@@ -29,9 +29,6 @@ from BIMFabrikHH_core.apps.city.generic_entity import parse_typed_gml_files
 from BIMFabrikHH_core.config import get_logger, setup_logging
 from BIMFabrikHH_core.config.paths import PathConfig
 from BIMFabrikHH_core.data_models.params_tree import Component, Container, RequestParams
-from BIMFabrikHH_core.data_models.pydantic_georeferencing import (
-    CoordinateSystemTemplates,
-)
 from BIMFabrikHH_core.data_models.pydantic_psets_city_model import TypedCityBuilding
 
 logger = get_logger()
@@ -65,7 +62,6 @@ def _build_batch(
         batch,
         request_params=request_params,
         output_path=output_path,
-        coordinate_system=CoordinateSystemTemplates.epsg_25833(),
         color=(1.0, 0.8, 0.4),
         export_quantity_sets=False,
     )
@@ -80,6 +76,9 @@ def _build_batch(
 def main() -> None:
     request_params = RequestParams(
         bbox=None,
+        # Sachsen tiles: UTM 33N positions, DHHN2016 heights.
+        source_epsg=25833,
+        vertical_epsg=7837,
         containers=[
             Container(
                 containerTitle="Projektinformationen",
@@ -124,7 +123,6 @@ def main() -> None:
             buildings,
             request_params=request_params,
             output_path=output_path,
-            coordinate_system=CoordinateSystemTemplates.epsg_25833(),
             color=(1.0, 0.8, 0.4),
             export_quantity_sets=False,
         )
