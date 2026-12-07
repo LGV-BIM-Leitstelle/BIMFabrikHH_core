@@ -38,9 +38,9 @@ from BIMFabrikHH_core.apps.terrain.processing import (
 )
 from BIMFabrikHH_core.config.logging_config import get_logger
 from BIMFabrikHH_core.config.paths import PathConfig
-from BIMFabrikHH_core.core.geometry import basepoint_pset_values
+from BIMFabrikHH_core.core.geometry import basepoint_pset_values, local_transformer
 from BIMFabrikHH_core.core.georeferencing import DGM_TILE_VERTICAL_EPSG, bbox_request_params_to_epsg25832
-from BIMFabrikHH_core.core.model_creator import psets_to_wire
+from BIMFabrikHH_core.core.model_creator import psets_to_wire, rust_origin_options
 from BIMFabrikHH_core.core.ogc_extractor.ogc_values_extractor import extract_project_info, extract_psets_basepoint
 from BIMFabrikHH_core.data_models.params_tree import RequestParams
 from BIMFabrikHH_core.data_models.pydantic_georeferencing import CoordinateSystem
@@ -96,6 +96,8 @@ class TerrainRustApp:
         lower-left in EPSG:25832. ``epsg`` is the CRS of the
         mesh; the IFC header gets it with the DGM height system (DHHN2016).
         Omit ``color`` to use Rust ``TERRAIN_RGB`` (102, 204, 0).
+        ``request_params.origin_mode`` writes local coordinates around the
+        basepoint; Rust shifts the mesh (see :func:`rust_origin_options`).
         """
         if mesh.is_empty():
             logger.warning("TerrainRustApp.build_ifc: empty mesh.")
@@ -107,7 +109,7 @@ class TerrainRustApp:
             psets = default_psets()
         project_name, site_name, _ = extract_project_info(request_params.containers)
         basepoint = TerrainRustApp._basepoint(basepoint_origin, request_params, mesh)
-        extra: Dict[str, Any] = {}
+        extra: Dict[str, Any] = TerrainRustApp._origin_options(request_params, epsg, basepoint)
         if color is not None:
             extra["color"] = color
         written = terrain_to_ifc(
@@ -154,7 +156,7 @@ class TerrainRustApp:
         :func:`terrain_part_style` and :func:`terrain_part_psets`). ``psets``
         overrides the leftover ``DGM`` part's psets only.
         The leftover ``DGM`` part uses Rust ``TERRAIN_RGB`` unless ``color``
-        is passed.
+        is passed. ``request_params.origin_mode`` works as in :meth:`build_ifc`.
         """
         parts = [(label, m) for label, m in parts if not m.is_empty()]
         if not parts:
@@ -195,6 +197,7 @@ class TerrainRustApp:
             basepoint_size=basepoint_size,
             basepoint_psets=basepoint_pset_values(extract_psets_basepoint(request_params.containers or [])),
             progress=progress,
+            **TerrainRustApp._origin_options(request_params, epsg, basepoint),
         )
         logger.info("TerrainRustApp wrote %d part(s) → %s", len(payload), written)
         return Path(written)
@@ -321,6 +324,16 @@ class TerrainRustApp:
             if bbox_utm is not None:
                 basepoint = (bbox_utm[0], bbox_utm[1])
         return None if basepoint is None else (basepoint[0], basepoint[1], 0.0)
+
+    @staticmethod
+    def _origin_options(
+        request_params: RequestParams,
+        epsg: int,
+        basepoint: Optional[Tuple[float, float, float]],
+    ) -> Dict[str, Any]:
+        """Rust origin keywords for ``request_params.origin_mode`` around ``basepoint`` (in ``epsg``)."""
+        transformer = local_transformer(dgm_output_transformer(epsg), request_params.origin_mode, basepoint=basepoint)
+        return rust_origin_options(transformer)
 
 
 __all__ = ["TerrainRustApp"]

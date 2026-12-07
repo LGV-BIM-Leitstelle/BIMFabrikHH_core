@@ -22,10 +22,11 @@ from BIMFabrikHH_core.apps.trees.processing import (
 )
 from BIMFabrikHH_core.config.logging_config import get_logger
 from BIMFabrikHH_core.config.paths import PathConfig
-from BIMFabrikHH_core.core.geometry import basepoint_pset_values, basepoint_xyz
+from BIMFabrikHH_core.core.geometry import basepoint_pset_values, basepoint_xyz, local_transformer
 from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer, warn_if_degree_coordinates
-from BIMFabrikHH_core.core.model_creator import output_coordinate_system
+from BIMFabrikHH_core.core.model_creator import output_coordinate_system, rust_origin_options
 from BIMFabrikHH_core.data_models import TreeRecord
+from BIMFabrikHH_core.data_models.pydantic_georeferencing import OriginMode
 
 logger = get_logger("trees_rust_app")
 
@@ -122,6 +123,7 @@ class TreesRustApp:
         basepoint_size: float = 1.0,
         basepoint_psets: Optional[Dict[str, Any]] = None,
         bbox_wgs84: Optional[Tuple[float, float, float, float]] = None,
+        origin_mode: OriginMode = "absolute",
         project_name: str = "Trees_Generic_Project",
         site_name: str = "Trees_Generic_Site",
         source_epsg: Optional[int] = None,
@@ -154,7 +156,9 @@ class TreesRustApp:
         in ``source_epsg`` and are transformed into ``output_epsg`` when given;
         Rust writes the resulting CRS and height system into the IFC header.
         Without ``source_epsg`` the positions are written as they are and the
-        IFC gets no georeferencing.
+        IFC gets no georeferencing. ``origin_mode`` writes local coordinates
+        around the Nullpunktobjekt, as in :meth:`TreesGenericApp.build_ifc`;
+        Rust shifts the positions (see :func:`rust_origin_options`).
         """
         if not records:
             logger.error("TreesRustApp.build_ifc: no tree records.")
@@ -178,6 +182,7 @@ class TreesRustApp:
             bbox_wgs84=bbox_wgs84 if transformer is not None else None,
             transformer=transformer,
         )
+        origin_options = rust_origin_options(local_transformer(transformer, origin_mode, basepoint=basepoint))
         trees_to_ifc, default_psets = _rust()
         dest = Path(output_path) if output_path is not None else PathConfig.OUTPUT / output_name
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -202,6 +207,7 @@ class TreesRustApp:
             drape_vertices=drape_vertices,
             drape_faces=drape_faces,
             progress=progress,
+            **origin_options,
         )
         logger.info("TreesRustApp wrote %s", written)
         return Path(written)

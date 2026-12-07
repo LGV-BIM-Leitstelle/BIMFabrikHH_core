@@ -141,6 +141,30 @@ def _compound_angle(degrees: float) -> Tuple[int, int, int, int]:
     return sign * deg, sign * minutes, sign * seconds, sign * microseconds
 
 
+def _origin_lat_lon(transformer: CoordinateTransformer) -> Tuple[float, float]:
+    """WGS84 ``(latitude, longitude)`` of the origin of ``transformer``."""
+    x, y, _ = transformer.origin
+    lon, lat, _ = CoordinateTransformer(transformer.target_crs, horizontal_crs(4326)).transform_point(x, y)
+    return lat, lon
+
+
+def rust_origin_options(transformer: Optional[CoordinateTransformer]) -> Dict[str, Any]:
+    """``bimfabrikhh_core_rs`` writer keywords for the origin of ``transformer`` (local coordinates).
+
+    The Rust writer shifts every position by ``origin`` itself and writes the
+    IfcMapConversion / IfcSite like :func:`georeference_options` and
+    :func:`georeference_site`, so the geometry handed to it stays in map
+    coordinates. Empty for map coordinates.
+    """
+    if transformer is None or transformer.origin is None:
+        return {}
+    return {
+        "origin": transformer.origin,
+        "origin_in_site": transformer.origin_in_site,
+        "origin_ref_lat_lon": _origin_lat_lon(transformer),
+    }
+
+
 def georeference_site(
     model: ifcopenshell.file, site: ifcopenshell.entity_instance, transformer: Optional[CoordinateTransformer]
 ) -> None:
@@ -157,7 +181,7 @@ def georeference_site(
     if transformer is None or transformer.origin is None:
         return
     x, y, z = transformer.origin
-    lon, lat, _ = CoordinateTransformer(transformer.target_crs, horizontal_crs(4326)).transform_point(x, y)
+    lat, lon = _origin_lat_lon(transformer)
     site.RefLatitude = _compound_angle(lat)
     site.RefLongitude = _compound_angle(lon)
     site.RefElevation = z
@@ -166,4 +190,10 @@ def georeference_site(
     site.ObjectPlacement.RelativePlacement = model.createIfcAxis2Placement3D(model.createIfcCartesianPoint((x, y, z)))
 
 
-__all__ = ["georeference_options", "georeference_site", "init_ifc_project", "output_coordinate_system"]
+__all__ = [
+    "georeference_options",
+    "georeference_site",
+    "init_ifc_project",
+    "output_coordinate_system",
+    "rust_origin_options",
+]

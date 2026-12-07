@@ -25,9 +25,9 @@ from typing import Optional, Sequence, Tuple, Union
 from BIMFabrikHH_core.apps.city.processing import bbox_in_source_crs, with_tile_crs
 from BIMFabrikHH_core.config.logging_config import get_logger
 from BIMFabrikHH_core.config.paths import PathConfig
-from BIMFabrikHH_core.core.geometry import basepoint_pset_values, basepoint_xyz
+from BIMFabrikHH_core.core.geometry import basepoint_pset_values, basepoint_xyz, local_transformer
 from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer
-from BIMFabrikHH_core.core.model_creator import output_coordinate_system
+from BIMFabrikHH_core.core.model_creator import output_coordinate_system, rust_origin_options
 from BIMFabrikHH_core.core.ogc_extractor.ogc_values_extractor import extract_project_info, extract_psets_basepoint
 from BIMFabrikHH_core.data_models.params_tree import RequestParams
 
@@ -90,6 +90,8 @@ class CityRustApp:
         the coordinates are written as they are, without georeferencing. An
         empty ``source_epsg`` / ``vertical_epsg`` is taken from the ``srsName``
         of the tiles, and a contradicting one raises (see :func:`with_tile_crs`).
+        ``request_params.origin_mode`` writes local coordinates around the
+        Nullpunktobjekt; Rust shifts the coordinates (see :func:`rust_origin_options`).
         """
         del folder_path
         paths = [str(p) for p in gml_files]
@@ -213,6 +215,7 @@ def _export_kwargs(
         "ifc_types": ifc_types,
         "cad_layer": bool(cad_layer),
         "progress": progress,
+        **rust_origin_options(local_transformer(transformer, request_params.origin_mode, basepoint=basepoint)),
     }
     if color is not None:
         kwargs["colors"] = color

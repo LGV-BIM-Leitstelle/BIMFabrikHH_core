@@ -16,15 +16,16 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 
 from BIMFabrikHH_core.config.logging_config import get_logger
 from BIMFabrikHH_core.config.paths import PathConfig
-from BIMFabrikHH_core.core.geometry import basepoint_pset_values, basepoint_xyz
+from BIMFabrikHH_core.core.geometry import basepoint_pset_values, basepoint_xyz, local_transformer
 from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer, warn_if_degree_coordinates
-from BIMFabrikHH_core.core.model_creator import output_coordinate_system, psets_to_wire
+from BIMFabrikHH_core.core.model_creator import output_coordinate_system, psets_to_wire, rust_origin_options
 from BIMFabrikHH_core.data_models.boreholes import (
     BoreholeLayer,
     BoreholeRecord,
     collect_borehole_psets,
     collect_groundwater_psets,
 )
+from BIMFabrikHH_core.data_models.pydantic_georeferencing import OriginMode
 from BIMFabrikHH_core.data_models.pydantic_psets_BIMHH import Pset_Hyperlink
 
 logger = get_logger("boreholes_rust_app")
@@ -148,6 +149,7 @@ class BoreholesRustApp:
         basepoint_size: float = _DEFAULT_BASEPOINT_SIZE,
         basepoint_psets: Optional[Dict[str, Any]] = None,
         bbox_wgs84: Optional[Tuple[float, float, float, float]] = None,
+        origin_mode: OriginMode = "absolute",
         project_name: str = "Boreholes_Generic_Project",
         site_name: str = "Boreholes_Generic_Site",
         source_epsg: Optional[int] = None,
@@ -168,7 +170,10 @@ class BoreholesRustApp:
         are in ``source_epsg`` and are transformed into ``output_epsg`` when
         given. The basepoint is ``basepoint`` (XYZ in the output CRS), else
         ``basepoint_origin``, else the ``bbox_wgs84`` lower-left at height 0,
-        else none. ``basepoint_size`` is its edge length.
+        else none. ``basepoint_size`` is its edge length. ``origin_mode`` writes
+        local coordinates around the Nullpunktobjekt, as
+        ``request_params.origin_mode`` in :meth:`BoreholesGenericApp.build_ifc`;
+        Rust shifts the positions (see :func:`rust_origin_options`).
         """
         if not records:
             logger.error("BoreholesRustApp.build_ifc: no borehole records.")
@@ -204,6 +209,7 @@ class BoreholesRustApp:
             bbox_wgs84=bbox_wgs84 if transformer is not None else None,
             transformer=transformer,
         )
+        origin_options = rust_origin_options(local_transformer(transformer, origin_mode, basepoint=basepoint))
         written = boreholes_to_ifc(
             solids,
             str(dest),
@@ -214,6 +220,7 @@ class BoreholesRustApp:
             basepoint_size=basepoint_size,
             basepoint_psets=basepoint_pset_values(basepoint_psets),
             progress=progress,
+            **origin_options,
         )
         logger.info("BoreholesRustApp wrote %s", written)
         return Path(written)
