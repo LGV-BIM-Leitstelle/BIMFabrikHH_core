@@ -36,7 +36,6 @@ logger = get_logger()
 # Adaptive-sampling knobs (kept identical for both apps).
 _MIN_POINTS: int = 500
 _IMPORTANCE_THRESHOLD: float = 0.05
-_MOVE_TO_ORIGIN: bool = False
 
 
 def _make_request_params() -> RequestParams:
@@ -132,7 +131,6 @@ def main() -> None:
         min_points=_MIN_POINTS,
         importance_threshold=_IMPORTANCE_THRESHOLD,
         bbox_utm=None,
-        move_to_origin=_MOVE_TO_ORIGIN,
     )
     if mesh.is_empty():
         logger.warning("No valid terrain data to convert; aborting benchmark.")

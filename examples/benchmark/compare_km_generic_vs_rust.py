@@ -234,11 +234,7 @@ def _run_terrain(km: int, bbox: tuple[float, float, float, float], out: Path, dg
     if missing:
         raise FileNotFoundError("DGM tiles missing:\n" + "\n".join(missing))
     req = _request(bbox, title="DGM_km", cid=f"dgm_{km}km")
-    mesh, tm = _timed(
-        lambda: extract_mesh_adaptive(
-            tifs, min_points=1000, importance_threshold=0.1, bbox_utm=bbox, move_to_origin=False
-        )
-    )
+    mesh, tm = _timed(lambda: extract_mesh_adaptive(tifs, min_points=1000, importance_threshold=0.1, bbox_utm=bbox))
     logger.info("terrain mesh %dkm  %.2fs  verts=%d faces=%d", km, tm, len(mesh.vertices), len(mesh.faces))
     g_path, r_path = out / f"terrain_{km}km_generic.ifc", out / f"terrain_{km}km_rust.ifc"
     gp, tg = _timed(lambda: TerrainGenericApp.build_ifc(mesh, request_params=req, output_path=g_path))

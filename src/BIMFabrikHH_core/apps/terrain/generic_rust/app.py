@@ -208,7 +208,6 @@ class TerrainRustApp:
         folder_path: Optional[Union[str, Path]] = None,
         min_points: int = 1000,
         importance_threshold: float = 0.1,
-        move_to_origin: bool = False,
         output_path: Optional[Union[str, Path]] = None,
         output_name: str = _DEFAULT_OUTPUT_NAME,
         basepoint_origin: Optional[Tuple[float, float]] = None,
@@ -240,7 +239,7 @@ class TerrainRustApp:
         basepoint and the LandXML use that CRS. ``basepoint_origin`` is in the
         DGM tile CRS.
         """
-        transformer = dgm_output_transformer(request_params.output_epsg, move_to_origin=move_to_origin)
+        transformer = dgm_output_transformer(request_params.output_epsg)
         guide_records = resolve_guide_records(guide_records, source_epsg=request_params.source_epsg)
 
         bbox_utm = bbox_request_params_to_epsg25832(request_params)
@@ -251,7 +250,6 @@ class TerrainRustApp:
             min_points=min_points,
             importance_threshold=importance_threshold,
             bbox_utm=bbox_utm,
-            move_to_origin=move_to_origin,
             guide_records=guide_records,
             guide_edge_spacing_m=guide_edge_spacing_m,
             water_meshes=water_meshes,
