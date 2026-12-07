@@ -16,9 +16,9 @@ from pathlib import Path
 from typing import Optional, Tuple, Union
 
 from BIMFabrikHH_core.config.logging_config import get_logger
-from BIMFabrikHH_core.core.geometry import place_basepoint
+from BIMFabrikHH_core.core.geometry import local_transformer, place_basepoint
 from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer
-from BIMFabrikHH_core.core.model_creator import georeference_options, init_ifc_project
+from BIMFabrikHH_core.core.model_creator import georeference_options, georeference_site, init_ifc_project
 from BIMFabrikHH_core.core.ogc_extractor.ogc_values_extractor import extract_psets_basepoint
 from BIMFabrikHH_core.data_models.params_tree import RequestParams
 from BIMFabrikHH_core.data_models.pydantic_georeferencing import CoordinateOperation
@@ -47,6 +47,8 @@ class BasepointGenericApp:
         The Nullpunkt is ``request_params.basepoint`` (output CRS), else
         ``basepoint_origin`` (source CRS), else the lower-left of the bbox, as in
         :func:`place_basepoint`. Psets come from ``request_params.containers``.
+        ``request_params.origin_mode`` puts it at local ``(0, 0, 0)`` like in the
+        Teilmodelle (see :func:`local_transformer`).
 
         Returns:
             Path of the written IFC, or ``None`` when no Nullpunkt can be placed
@@ -58,12 +60,18 @@ class BasepointGenericApp:
         if request_params.basepoint_xyz is None and basepoint_origin is None and transformer is None:
             logger.error("No Nullpunkt: neither basepoint nor a source CRS for the bbox.")
             return None
+        transformer = local_transformer(
+            transformer,
+            request_params.origin_mode,
+            basepoint=request_params.basepoint_xyz,
+            basepoint_origin=basepoint_origin,
+            bbox_wgs84=request_params.bbox_as_wgs84_tuple,
+        )
 
         try:
             model_builder = init_ifc_project(
                 request_params=request_params,
-                coordinate_operation=coordinate_operation,
-                **georeference_options(transformer),
+                **georeference_options(transformer, coordinate_operation),
             )
             if model_builder.model is None:
                 logger.error("Failed to create IFC model")
@@ -79,6 +87,7 @@ class BasepointGenericApp:
                 psets=extract_psets_basepoint(request_params.containers or []),
                 transformer=transformer,
             )
+            georeference_site(model_builder.model, model_builder.site, transformer)
 
             saved_path = model_builder.save_ifc_to_output(output_name, output_path=output_path)
             if not saved_path:

@@ -17,13 +17,13 @@ import time
 from pathlib import Path
 from typing import Callable, List, Optional, Tuple, Union
 
-from ifcfactory import BIMFactoryElement, Extrusion, Polygon, Style
+from ifcfactory import BIMFactoryElement, Extrusion, Polygon, Style, Transform
 from pydantic import BaseModel
 
 from BIMFabrikHH_core.config.logging_config import get_logger
-from BIMFabrikHH_core.core.geometry import place_basepoint
-from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer, warn_if_degree_coordinates
-from BIMFabrikHH_core.core.model_creator import georeference_options, init_ifc_project
+from BIMFabrikHH_core.core.geometry import local_transformer, place_basepoint
+from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer, local_height, warn_if_degree_coordinates
+from BIMFabrikHH_core.core.model_creator import georeference_options, georeference_site, init_ifc_project
 from BIMFabrikHH_core.core.ogc_extractor import transform_ring_xy
 from BIMFabrikHH_core.core.ogc_extractor.ogc_values_extractor import extract_psets_basepoint
 from BIMFabrikHH_core.data_models.params_tree import RequestParams
@@ -69,13 +69,14 @@ def _wsg_element_from_record(
     transparency: float,
     shared_hyperlink: Pset_Hyperlink,
     include_property_sets: bool,
+    base_z: float = 0.0,
 ) -> BIMFactoryElement:
     closed = list(xy_ring)
     if not closed or closed[0] != closed[-1]:
         closed = closed + [closed[0]]
 
     profile = Polygon(points=closed)
-    extruded = Extrusion(basis=profile, depth=extrusion_depth)
+    extruded = Transform(item=Extrusion(basis=profile, depth=extrusion_depth), translation=(0.0, 0.0, base_z))
     styled = Style(item=extruded, rgb=color, transparency=transparency, cad_layer=cad_layer)
 
     pset_models: List[BaseModel] = collect_wasserschutz_psets(record, include_property_sets=include_property_sets)
@@ -121,6 +122,9 @@ class WasserschutzgebieteGenericApp:
         (25832 for the Hamburg OGC API) and are transformed into
         ``request_params.output_epsg`` when given. Without ``source_epsg`` the
         IFC gets no georeferencing and no bbox basepoint.
+        ``request_params.origin_mode`` writes local coordinates around the
+        Nullpunktobjekt (see :func:`local_transformer`); the extrusions then
+        start from the local height of map ``z = 0``.
 
         Raises:
             ValueError: ``request_params.output_epsg`` without ``source_epsg``.
@@ -128,8 +132,14 @@ class WasserschutzgebieteGenericApp:
         if not records:
             logger.error("No Wasserschutzgebiet records to export.")
             return None
-        transformer = CoordinateTransformer.from_source_to_output(
-            request_params.source_epsg, request_params.output_epsg, request_params.vertical_epsg
+        transformer = local_transformer(
+            CoordinateTransformer.from_source_to_output(
+                request_params.source_epsg, request_params.output_epsg, request_params.vertical_epsg
+            ),
+            request_params.origin_mode,
+            basepoint=request_params.basepoint_xyz,
+            basepoint_origin=basepoint_origin,
+            bbox_wgs84=request_params.bbox_as_wgs84_tuple,
         )
         warn_if_degree_coordinates((p for rec in records for p in rec.exterior_ring), transformer)
 
@@ -137,8 +147,7 @@ class WasserschutzgebieteGenericApp:
             _t0 = time.perf_counter()
             model_builder = init_ifc_project(
                 request_params=request_params,
-                coordinate_operation=coordinate_operation,
-                **georeference_options(transformer),
+                **georeference_options(transformer, coordinate_operation),
             )
             model = model_builder.model
             if model is None:
@@ -149,6 +158,7 @@ class WasserschutzgebieteGenericApp:
                 phase_timings["project_setup_s"] = time.perf_counter() - _t0
 
             shared_hyperlink = pset_hyperlink or default_bim_hamburg_hyperlink()
+            base_z = local_height(transformer)
 
             _t0 = time.perf_counter()
             elements: List[BIMFactoryElement] = []
@@ -167,6 +177,7 @@ class WasserschutzgebieteGenericApp:
                         transparency=transparency,
                         shared_hyperlink=shared_hyperlink,
                         include_property_sets=include_property_sets,
+                        base_z=base_z,
                     )
                 )
                 if on_progress:
@@ -185,6 +196,7 @@ class WasserschutzgebieteGenericApp:
                 inst=model_builder.building,
                 items=elements,
                 on_progress=None,
+                placement_rel_to_container=request_params.origin_mode == "site",
             )
             if phase_timings is not None:
                 phase_timings["build_in_s"] = time.perf_counter() - _t0
@@ -199,6 +211,7 @@ class WasserschutzgebieteGenericApp:
                 psets=extract_psets_basepoint(request_params.containers or []),
                 transformer=transformer,
             )
+            georeference_site(model, model_builder.site, transformer)
 
             _t0 = time.perf_counter()
             saved_path = model_builder.save_ifc_to_output(output_name, output_path=output_path)

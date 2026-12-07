@@ -2,8 +2,11 @@
 
 Loads ``response_WFS_boreholes_generic.xml`` next to this script (a saved
 Hamburg ``HH_WFS_BoreholeML3`` ``GetFeature`` response, so no live HTTP) and
-writes ``example_boreholes_generic_<epsg>.ifc`` per code in ``OUTPUT_EPSGS``
-with one stacked cylinder per soil layer in map metres of that CRS.
+writes ``example_boreholes_generic_<epsg>[_<mode>].ifc`` per code in ``OUTPUT_EPSGS``
+and mode in ``ORIGIN_MODES`` with one stacked cylinder per soil layer in metres of that CRS.
+``"absolute"`` keeps map coordinates; ``"map_conversion"`` and ``"site"`` write local
+coordinates with the Nullpunktobjekt (bbox lower-left) at 0 / 0 / 0 and its position in
+the IfcMapConversion or the IfcSite placement, so all files of one code overlay.
 
 Fetching is deliberately not part of the app: the API hands the parsed WFS
 response to :func:`records_from_boreholeml`, this example reads the same XML
@@ -17,6 +20,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from itertools import product
 from pathlib import Path
 
 from BIMFabrikHH_core import BoundingBoxParams, Component, Container, RequestParams
@@ -36,6 +40,7 @@ _FIXTURE_BBOX = BoundingBoxParams(min_x=9.9861, min_y=53.4867, max_x=9.9872, max
 SOURCE_EPSG = 25832
 # ETRS89 / UTM zone 32N and ETRS89 / Gauss-Krueger zone 3 (Hamburg).
 OUTPUT_EPSGS = (25832, 10285)
+ORIGIN_MODES = ("absolute", "map_conversion", "site")
 
 
 def main() -> None:
@@ -70,11 +75,12 @@ def main() -> None:
             "building": Component(title="IfcBuilding", value="Innenstadt"),
         },
     )
-    for epsg in OUTPUT_EPSGS:
+    for epsg, mode in product(OUTPUT_EPSGS, ORIGIN_MODES):
         request_body = RequestParams(
-            bbox=_FIXTURE_BBOX, containers=[container], source_epsg=SOURCE_EPSG, output_epsg=epsg
+            bbox=_FIXTURE_BBOX, containers=[container], source_epsg=SOURCE_EPSG, output_epsg=epsg, origin_mode=mode
         )
-        output_file = here.parent / f"example_boreholes_generic_{epsg}.ifc"
+        suffix = "" if mode == "absolute" else f"_{mode}"
+        output_file = here.parent / f"example_boreholes_generic_{epsg}{suffix}.ifc"
 
         logger.info("Building → %s", output_file.name)
         result = BoreholesGenericApp.build_ifc(

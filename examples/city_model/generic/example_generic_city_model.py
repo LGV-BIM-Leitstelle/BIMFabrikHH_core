@@ -4,6 +4,11 @@ Parses the same Hamburg LoD1 tiles as the basic example, cropped by a
 WGS84 bbox, and writes a single IFC via :class:`CityGenericApp` —
 ``ifcfactory.BIMFactoryElement`` / ``MeshRepresentation`` / ``Style``
 instead of raw ``ifcopenshell.api`` calls.
+
+One IFC is written per mode in ``ORIGIN_MODES`` (``example_generic_city_model[_<mode>].ifc``).
+``"absolute"`` keeps map coordinates; ``"map_conversion"`` and ``"site"`` write local
+coordinates with the Nullpunktobjekt (bbox lower-left) at 0 / 0 / 0 and its position in
+the IfcMapConversion or the IfcSite placement, so all files overlay.
 """
 
 import subprocess
@@ -21,6 +26,8 @@ from BIMFabrikHH_core.apps.city import CityGenericApp
 from BIMFabrikHH_core.config import get_logger, setup_logging
 
 logger = get_logger()
+
+ORIGIN_MODES = ("absolute", "map_conversion", "site")
 
 
 def main() -> None:
@@ -44,33 +51,36 @@ def main() -> None:
         },
     )
 
-    request_body = RequestParams(
-        bbox=BoundingBoxParams(min_x=9.9647, min_y=53.5531, max_x=9.9711, max_y=53.5564),
-        containers=[container],
-        # Hamburg tiles: UTM 32N positions, DHHN2016 heights.
-        source_epsg=25832,
-        vertical_epsg=7837,
-    )
-
-    output_file = citymodel_folder / "example_generic_city_model.ifc"
-    result = CityGenericApp.from_gml_files(
-        gml_files=xml_files,
-        request_params=request_body,
-        folder_path=citymodel_folder,
-        output_path=output_file,
-    )
-
-    if result:
-        logger.info(
-            f"OK Successfully created {result.name}\n{result.parent}",
-            extra={"debug_category": "success"},
+    for mode in ORIGIN_MODES:
+        request_body = RequestParams(
+            bbox=BoundingBoxParams(min_x=9.9647, min_y=53.5531, max_x=9.9711, max_y=53.5564),
+            containers=[container],
+            # Hamburg tiles: UTM 32N positions, DHHN2016 heights.
+            source_epsg=25832,
+            vertical_epsg=7837,
+            origin_mode=mode,
         )
-        subprocess.run(
-            [sys.executable, "-m", "ifcopenshell.validate", "--rules", str(result)],
-            check=True,
+
+        suffix = "" if mode == "absolute" else f"_{mode}"
+        output_file = citymodel_folder / f"example_generic_city_model{suffix}.ifc"
+        result = CityGenericApp.from_gml_files(
+            gml_files=xml_files,
+            request_params=request_body,
+            folder_path=citymodel_folder,
+            output_path=output_file,
         )
-    else:
-        logger.error("X Failed to create IFC file", extra={"debug_category": "error"})
+
+        if result:
+            logger.info(
+                f"OK Successfully created {result.name}\n{result.parent}",
+                extra={"debug_category": "success"},
+            )
+            subprocess.run(
+                [sys.executable, "-m", "ifcopenshell.validate", "--rules", str(result)],
+                check=True,
+            )
+        else:
+            logger.error("X Failed to create IFC file", extra={"debug_category": "error"})
 
 
 if __name__ == "__main__":

@@ -48,9 +48,9 @@ from BIMFabrikHH_core.apps.city.processing import (
     with_tile_crs,
 )
 from BIMFabrikHH_core.config.logging_config import get_logger
-from BIMFabrikHH_core.core.geometry import place_basepoint
+from BIMFabrikHH_core.core.geometry import local_transformer, place_basepoint
 from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer
-from BIMFabrikHH_core.core.model_creator import georeference_options, init_ifc_project
+from BIMFabrikHH_core.core.model_creator import georeference_options, georeference_site, init_ifc_project
 from BIMFabrikHH_core.core.ogc_extractor.ogc_values_extractor import extract_psets_basepoint
 from BIMFabrikHH_core.data_models.params_tree import RequestParams
 from BIMFabrikHH_core.data_models.pydantic_georeferencing import CoordinateOperation
@@ -109,7 +109,9 @@ class CityGenericApp:
         transformed into ``request_params.output_epsg`` when given; the IFC
         header gets the output CRS with ``request_params.vertical_epsg`` as
         height system. Without ``source_epsg`` the coordinates are written as
-        they are and the IFC gets no georeferencing.
+        they are and the IFC gets no georeferencing. ``request_params.origin_mode``
+        writes local coordinates around the Nullpunktobjekt (see
+        :func:`local_transformer`).
 
         Args:
             buildings: Pre-parsed :class:`Building` records.
@@ -142,8 +144,14 @@ class CityGenericApp:
             logger.error("No buildings to export.")
             return None
 
-        transformer = CoordinateTransformer.from_source_to_output(
-            request_params.source_epsg, request_params.output_epsg, request_params.vertical_epsg
+        transformer = local_transformer(
+            CoordinateTransformer.from_source_to_output(
+                request_params.source_epsg, request_params.output_epsg, request_params.vertical_epsg
+            ),
+            request_params.origin_mode,
+            basepoint=request_params.basepoint_xyz,
+            basepoint_origin=basepoint_origin,
+            bbox_wgs84=request_params.bbox_as_wgs84_tuple,
         )
         buildings = transform_buildings(buildings, transformer)
 
@@ -151,8 +159,7 @@ class CityGenericApp:
             _t0 = time.perf_counter()
             model_builder = init_ifc_project(
                 request_params=request_params,
-                coordinate_operation=coordinate_operation,
-                **georeference_options(transformer),
+                **georeference_options(transformer, coordinate_operation),
             )
             model = model_builder.model
             if model is None:
@@ -184,6 +191,7 @@ class CityGenericApp:
                 inst=model_builder.building,
                 items=elements,
                 on_progress=on_progress,
+                placement_rel_to_container=request_params.origin_mode == "site",
             )
             if phase_timings is not None:
                 phase_timings["build_in_s"] = time.perf_counter() - _t0
@@ -198,6 +206,7 @@ class CityGenericApp:
                 psets=extract_psets_basepoint(request_params.containers or []),
                 transformer=transformer,
             )
+            georeference_site(model, model_builder.site, transformer)
 
             _t0 = time.perf_counter()
             saved_path = model_builder.save_ifc_to_output(output_name, output_path=output_path)
