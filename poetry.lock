@@ -94,16 +94,16 @@ pyflakes = ">=3.0.0"
 
 [[package]]
 name = "bimfabrikhh-core-rs"
-version = "0.4.0"
+version = "0.5.0"
 description = "Parse CityGML and write IFC4 STEP text from Rust, callable from Python"
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "bimfabrikhh_core_rs-0.4.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:1fc147f56ce151782ba8f7c588ca59124fee61c57020d3eb14d671ef9d5a86e1"},
-    {file = "bimfabrikhh_core_rs-0.4.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:0e11cc111cee10b931854c4957b3142a4afefa12fb124e4cd5887615e46ede3e"},
-    {file = "bimfabrikhh_core_rs-0.4.0-cp311-abi3-win_amd64.whl", hash = "sha256:98162bb1cd344d2907446c4ff00773960135ca2abd784d0a0f0eca775b84f5ec"},
-    {file = "bimfabrikhh_core_rs-0.4.0.tar.gz", hash = "sha256:6f074c084e8d8a308f5705f94b2f8c272aae57cb5e59ce6a148e1f4523e90e50"},
+    {file = "bimfabrikhh_core_rs-0.5.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:db78f1f3dbf13c9e8cfc435364f41d45300e8bc904d9a298b6b324fbd0b9414d"},
+    {file = "bimfabrikhh_core_rs-0.5.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:ea2ecc9f2d0360215ebd4e989ca1bd25e2e2cd9a8403cd1f1c0a66aec9f5c818"},
+    {file = "bimfabrikhh_core_rs-0.5.0-cp311-abi3-win_amd64.whl", hash = "sha256:b00aba7f004f0e431b4ef0fc4660d932ec8ee47635daff51d832e00e97113ee5"},
+    {file = "bimfabrikhh_core_rs-0.5.0.tar.gz", hash = "sha256:442d89875d012fe092c78c6bd2ceccbfd6d3dc1c7e7275f7c54a5ff715762824"},
 ]
 
 [package.extras]
@@ -750,14 +750,14 @@ advanced = ["typst"]
 
 [[package]]
 name = "ifcfactory"
-version = "0.4.0"
+version = "0.5.0"
 description = "A modular geometry system for creating BIM elements with composable geometry creation"
 optional = false
 python-versions = "<3.13,>=3.11"
 groups = ["main"]
 files = [
-    {file = "ifcfactory-0.4.0-py3-none-any.whl", hash = "sha256:2723bbc956fef8d8bb35665c93be8783f4d34bba4c907d280ab73749b4702e66"},
-    {file = "ifcfactory-0.4.0.tar.gz", hash = "sha256:d2635787a34bb0dbbeb5a08a8d6bfef105a3b86f4be9c4e47b7f6faf6113ce6c"},
+    {file = "ifcfactory-0.5.0-py3-none-any.whl", hash = "sha256:3ae9712a6bd539c46f5fb5e87ec2266def83fc03305d2592a38ff1e07dde6c24"},
+    {file = "ifcfactory-0.5.0.tar.gz", hash = "sha256:9b76556b5a7b5ca99b46a7725190f3b2f2b2ebf059ad2d1e79f86e9821a410e1"},
 ]
 
 [package.dependencies]
@@ -2492,4 +2492,4 @@ files = [
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.12"
-content-hash = "d200012b5f298e8b8ee47231db0d0b141eb4761b3c4c8047d4ab93c3d6eb27d3"
+content-hash = "09a156b609a356da2ca0084c160fda2a7e4d175df76149896585015e97b9a82d"
