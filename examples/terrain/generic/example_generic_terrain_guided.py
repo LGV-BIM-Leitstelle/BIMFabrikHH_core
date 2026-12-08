@@ -79,7 +79,6 @@ def main() -> None:
         request_params=request_body,
         min_points=500,
         importance_threshold=0.05,
-        move_to_origin=False,
         output_path=output_file,
         guide_records=example_guide_records(),
         export_landxml=args.xml,

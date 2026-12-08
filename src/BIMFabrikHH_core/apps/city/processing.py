@@ -14,6 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple, Union
 
+import numpy as np
 from bimfabrikhh_core_rs import declared_crs
 
 from BIMFabrikHH_core.apps.city.parser import CityGMLParser
@@ -134,15 +135,15 @@ def bbox_in_source_crs(bbox_wgs84: Optional[BboxWgs84], source_epsg: Optional[in
 
 
 def transform_buildings(buildings: Sequence[Building], transformer: Optional[CoordinateTransformer]) -> List[Building]:
-    """Copies of ``buildings`` with vertex XY transformed in one batch; Z unchanged.
+    """Copies of ``buildings`` with the vertices transformed in one batch.
 
+    XY go into the output CRS; Z only changes with an origin (local coordinates).
     ``None`` or an identity transformer keep the buildings as they are.
     """
     if transformer is None or transformer.is_identity:
         return list(buildings)
-    points = [v for b in buildings for v in b.vertices]
-    xs, ys = transformer.transform_xy_batch([p[0] for p in points], [p[1] for p in points])
-    moved = iter(zip(xs, ys, (p[2] for p in points)))
+    xyz = transformer.transform_xyz_array(np.array([v for b in buildings for v in b.vertices], dtype=float))
+    moved = iter(map(tuple, xyz.tolist()))
     return [b.model_copy(update={"vertices": [next(moved) for _ in b.vertices]}) for b in buildings]
 
 

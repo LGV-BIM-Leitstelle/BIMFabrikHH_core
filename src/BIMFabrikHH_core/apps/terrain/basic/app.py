@@ -158,7 +158,6 @@ class TerrainBasicApp:
         folder_path: Optional[Union[str, Path]] = None,
         min_points: int = 1000,
         importance_threshold: float = 0.1,
-        move_to_origin: bool = False,
         output_path: Optional[Union[str, Path]] = None,
         output_name: str = _DEFAULT_OUTPUT_NAME,
         basepoint_size: float = _DEFAULT_BASEPOINT_SIZE,
@@ -177,7 +176,6 @@ class TerrainBasicApp:
             min_points=min_points,
             importance_threshold=importance_threshold,
             bbox_utm=bbox_utm,
-            move_to_origin=move_to_origin,
         )
         return cls.build_ifc(
             mesh,

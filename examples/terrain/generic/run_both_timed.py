@@ -41,7 +41,6 @@ def _run(label: str, output_name: str, *, guided: bool) -> tuple[float, Path]:
         request_params=_request(f"dgm_{label}", f"DGM {label}"),
         min_points=500,
         importance_threshold=0.05,
-        move_to_origin=False,
         output_path=output_path,
         guide_records=guide_records,
     )

@@ -14,11 +14,12 @@ from pydantic import ValidationError
 from BIMFabrikHH_core.apps.basepoint.generic.app import BasepointGenericApp
 from BIMFabrikHH_core.apps.flurstuecke.generic.app import FlurstueckeGenericApp
 from BIMFabrikHH_core.apps.terrain.generic_rust.app import TerrainRustApp
+from BIMFabrikHH_core.apps.terrain.processing import dgm_output_transformer
 from BIMFabrikHH_core.apps.trees.generic.app import TreesGenericApp
 from BIMFabrikHH_core.core.geometry import basepoint_xyz
 from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer
 from BIMFabrikHH_core.core.ogc_extractor import PolygonRings
-from BIMFabrikHH_core.data_models import BasepointParams, TreeRecord
+from BIMFabrikHH_core.data_models import BasepointParams, TerrainMesh, TreeRecord
 from BIMFabrikHH_core.data_models.flurstuecke import FlurstueckRecord
 from BIMFabrikHH_core.data_models.params_tree import BoundingBoxParams, Component, Container, RequestParams
 
@@ -189,9 +190,23 @@ def test_terrain_rust_uses_the_entered_point_and_else_height_zero() -> None:
         source_epsg=25832,
         basepoint={"x": USER_25832[0], "y": USER_25832[1], "z": USER_25832[2]},
     )
-    assert TerrainRustApp._basepoint(POINT_25832, params, None) == USER_25832
+    assert TerrainRustApp._basepoint(POINT_25832, params, None, 25832) == USER_25832
     without = RequestParams(bbox=HAMBURG_BBOX, source_epsg=25832)
-    assert TerrainRustApp._basepoint(POINT_25832, without, None) == (*POINT_25832, 0.0)
+    assert TerrainRustApp._basepoint(POINT_25832, without, None, 25832) == (*POINT_25832, 0.0)
+
+
+def test_terrain_rust_resolves_the_nullpunkt_like_terrain_generic() -> None:
+    params = RequestParams(bbox=HAMBURG_BBOX)
+    gk = dgm_output_transformer(10285)
+    mesh = TerrainMesh(vertices=[], faces=[], nullpunkt=(1.0, 2.0))
+
+    assert TerrainRustApp._basepoint(None, params, mesh, 10285) == basepoint_xyz(
+        bbox_wgs84=params.bbox_as_wgs84_tuple, transformer=gk
+    )
+    assert TerrainRustApp._basepoint(POINT_25832, params, mesh, 10285) == basepoint_xyz(
+        basepoint_origin=POINT_25832, transformer=gk
+    )
+    assert TerrainRustApp._basepoint(None, RequestParams(), mesh, 10285) == (1.0, 2.0, 0.0)
 
 
 # ---------------------------------------------------------------------------

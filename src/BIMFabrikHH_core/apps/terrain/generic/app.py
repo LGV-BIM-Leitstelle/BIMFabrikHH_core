@@ -42,14 +42,13 @@ from BIMFabrikHH_core.apps.terrain.processing import (
     transform_mesh,
 )
 from BIMFabrikHH_core.config.logging_config import get_logger
-from BIMFabrikHH_core.core.geometry import basepoint_xyz, place_basepoint
-from BIMFabrikHH_core.core.georeferencing import bbox_request_params_to_epsg25832
-from BIMFabrikHH_core.core.model_creator import init_ifc_project, output_coordinate_system
+from BIMFabrikHH_core.core.geometry import local_transformer, place_basepoint
+from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer, bbox_request_params_to_epsg25832
+from BIMFabrikHH_core.core.model_creator import georeference_options, georeference_site, init_ifc_project
 from BIMFabrikHH_core.core.ogc_extractor.ogc_values_extractor import (
     extract_psets_basepoint,
 )
 from BIMFabrikHH_core.data_models.params_tree import RequestParams
-from BIMFabrikHH_core.data_models.pydantic_georeferencing import CoordinateSystem
 from BIMFabrikHH_core.data_models.pydantic_psets_terrain import (
     Pset_Objektinformation_DGM,
 )
@@ -88,12 +87,12 @@ class TerrainGenericApp:
         name: str = "DGM",
         transparency: float = 0.0,
         parts: Optional[Sequence[Tuple[str, TerrainMesh, Optional[Sequence[BaseModel]]]]] = None,
-        coordinate_system: Optional[CoordinateSystem] = None,
+        transformer: Optional[CoordinateTransformer] = None,
     ) -> Optional[Path]:
         """Build an IFC file from a prepared :class:`TerrainMesh`.
 
         Args:
-            mesh: Triangulated terrain mesh in the CRS of ``coordinate_system``.
+            mesh: Triangulated terrain mesh, already transformed by ``transformer``.
             request_params: Project metadata and pset containers.
             psets: Pydantic pset models to attach to the DGM element.
                 Defaults to :class:`Pset_Objektinformation_DGM` and
@@ -102,8 +101,8 @@ class TerrainGenericApp:
                 the file is written to ``PathConfig.OUTPUT / output_name``.
             output_name: Default filename when ``output_path`` is ``None``.
             basepoint_size: Edge length of the basepoint quad (meters).
-            basepoint_origin: Explicit ``(x, y)`` origin in the mesh CRS for
-                the basepoint quad. When ``None``, placement uses the request
+            basepoint_origin: Explicit ``(x, y)`` origin for the basepoint quad,
+                in the source CRS of ``transformer`` (the mesh CRS without one). When ``None``, placement uses the request
                 WGS84 bbox lower-left (via :attr:`RequestParams.bbox_as_wgs84_tuple`)
                 if ``bbox`` is set; otherwise no Nullpunktobjekt is written.
             color: RGB as ``(R, G, B)`` in 0-255 **or** normalized 0-1 floats.
@@ -113,8 +112,11 @@ class TerrainGenericApp:
             parts: Optional ``(label, mesh, psets)`` pieces from
                 ``merge_parcels`` or ``split_by_landuse``. When ``None``, one
                 mesh is written.
-            coordinate_system: IFC projected CRS of the mesh; ``None`` uses
-                the :func:`init_ifc_project` default (EPSG:25832, DHHN2016).
+            transformer: Output transformer the mesh went through; its target
+                CRS goes into the IFC header and, with an origin (local
+                coordinates), the Nullpunkt into the IfcMapConversion or the
+                IfcSite placement. ``None`` uses the :func:`init_ifc_project`
+                default (EPSG:25832, DHHN2016).
 
         Returns:
             Path to the saved IFC file, or ``None`` on failure.
@@ -134,7 +136,7 @@ class TerrainGenericApp:
             builder = init_ifc_project(
                 request_params=request_params,
                 building_name="DGM",
-                coordinate_system=coordinate_system,
+                **(georeference_options(transformer) if transformer is not None else {}),
             )
             model = builder.model
             if model is None:
@@ -160,17 +162,24 @@ class TerrainGenericApp:
                     )
                 )
 
-            BIMFactoryElement.build_in(model, inst=builder.site, items=elements)
+            BIMFactoryElement.build_in(
+                model,
+                inst=builder.site,
+                items=elements,
+                placement_rel_to_container=transformer is not None and transformer.origin_in_site,
+            )
 
             place_basepoint(
                 model=model,
                 site=builder.site,
                 basepoint=request_params.basepoint_xyz,
                 basepoint_origin=basepoint_origin,
-                bbox_wgs84=(None if basepoint_origin is not None else request_params.bbox_as_wgs84_tuple),
+                bbox_wgs84=request_params.bbox_as_wgs84_tuple,
                 size=basepoint_size,
                 psets=extract_psets_basepoint(request_params.containers or []),
+                transformer=transformer,
             )
+            georeference_site(model, builder.site, transformer)
 
             logger.info("Saving IFC model...")
             return builder.save_ifc_to_output(output_name, output_path=output_path)
@@ -192,7 +201,6 @@ class TerrainGenericApp:
         folder_path: Optional[Union[str, Path]] = None,
         min_points: int = 1000,
         importance_threshold: float = 0.1,
-        move_to_origin: bool = False,
         output_path: Optional[Union[str, Path]] = None,
         output_name: str = _DEFAULT_OUTPUT_NAME,
         basepoint_size: float = _DEFAULT_BASEPOINT_SIZE,
@@ -241,8 +249,19 @@ class TerrainGenericApp:
         given (see :func:`dgm_output_transformer`); the IFC header, the
         basepoint and the LandXML use that CRS. ``basepoint_origin`` is in the
         DGM tile CRS.
+
+        ``request_params.origin_mode`` writes the IFC in local coordinates
+        around the Nullpunktobjekt (see :func:`local_transformer`). The
+        LandXML stays in map coordinates.
         """
-        transformer = dgm_output_transformer(request_params.output_epsg, move_to_origin=move_to_origin)
+        transformer = dgm_output_transformer(request_params.output_epsg)
+        ifc_transformer = local_transformer(
+            transformer,
+            request_params.origin_mode,
+            basepoint=request_params.basepoint_xyz,
+            basepoint_origin=basepoint_origin,
+            bbox_wgs84=request_params.bbox_as_wgs84_tuple,
+        )
         guide_records = resolve_guide_records(guide_records, source_epsg=request_params.source_epsg)
 
         bbox_utm = bbox_request_params_to_epsg25832(request_params)
@@ -254,7 +273,6 @@ class TerrainGenericApp:
             min_points=min_points,
             importance_threshold=importance_threshold,
             bbox_utm=bbox_utm,
-            move_to_origin=move_to_origin,
             guide_records=guide_records,
             guide_edge_spacing_m=guide_edge_spacing_m,
             water_meshes=water_meshes,
@@ -268,35 +286,28 @@ class TerrainGenericApp:
             split_by_landuse=split_by_landuse,
             merge_parcels=merge_parcels,
         )
-        mesh = transform_mesh(mesh, transformer)
-        labeled = [(label, transform_mesh(part, transformer)) for label, part in labeled]
         parts: Optional[List[Tuple[str, TerrainMesh, Optional[Sequence[BaseModel]]]]] = (
             [
-                (key, part, terrain_part_psets(key, guide_records, dgm_psets=psets))
+                (key, transform_mesh(part, ifc_transformer), terrain_part_psets(key, guide_records, dgm_psets=psets))
                 for key, part in labeled
             ]
             if labeled
             else None
         )
         mesh_s = time.perf_counter() - t0
-        origin = basepoint_xyz(
-            basepoint_origin=basepoint_origin,
-            bbox_wgs84=request_params.bbox_as_wgs84_tuple,
-            transformer=transformer,
-        )
         t1 = time.perf_counter()
         result = cls.build_ifc(
-            mesh,
+            transform_mesh(mesh, ifc_transformer),
             request_params=request_params,
             psets=psets,
             output_path=output_path,
             output_name=output_name,
             basepoint_size=basepoint_size,
-            basepoint_origin=None if origin is None else origin[:2],
+            basepoint_origin=basepoint_origin,
             color=color,
             cad_layer=cad_layer,
             parts=parts,
-            coordinate_system=output_coordinate_system(transformer),
+            transformer=ifc_transformer,
         )
         ifc_s = time.perf_counter() - t1
         logger.info(
@@ -307,9 +318,7 @@ class TerrainGenericApp:
         )
 
         if export_landxml:
-            surfaces: List[Tuple[str, TerrainMesh]] = (
-                [(label, part) for label, part, _ in parts] if parts else [("DGM", mesh)]
-            )
+            surfaces = [(label, transform_mesh(part, transformer)) for label, part in labeled or [("DGM", mesh)]]
             export_terrain_landxml(
                 result,
                 surfaces,

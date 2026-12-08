@@ -1,9 +1,12 @@
 """Generic Flurstuecke example (offline GeoJSON fixture).
 
 Loads ``response_OGC_flurstuecke_generic.json`` next to this script and writes
-``example_flurstuecke_generic_<epsg>.ifc`` per code in ``OUTPUT_EPSGS`` with the
-parcels as 30 m ``IfcBuildingElementProxy`` volumes standing on ``z = 0``,
-geometry in map metres of that CRS.
+``example_flurstuecke_generic_<epsg>[_<mode>].ifc`` per code in ``OUTPUT_EPSGS`` and
+mode in ``ORIGIN_MODES`` with the parcels as 30 m ``IfcBuildingElementProxy`` volumes
+standing on ``z = 0``, geometry in metres of that CRS.
+``"absolute"`` keeps map coordinates; ``"map_conversion"`` and ``"site"`` write local
+coordinates with the Nullpunktobjekt (bbox lower-left) at 0 / 0 / 0 and its position in
+the IfcMapConversion or the IfcSite placement, so all files of one code overlay.
 
 The fixture is a saved Hamburg OGC API FeatureCollection with **EPSG:25832**
 ``MultiPolygon`` coordinates — no live HTTP from ``BIMFabrikHH_core``. It holds
@@ -30,6 +33,7 @@ from __future__ import annotations
 import subprocess
 import sys
 import time
+from itertools import product
 from pathlib import Path
 
 from BIMFabrikHH_core import BoundingBoxParams, Component, Container, RequestParams
@@ -49,6 +53,7 @@ _EXAMPLE_BBOX = BoundingBoxParams(min_x=9.9769, min_y=53.5478, max_x=9.991435, m
 SOURCE_EPSG = 25832
 # ETRS89 / UTM zone 32N and ETRS89 / Gauss-Krueger zone 3 (Hamburg).
 OUTPUT_EPSGS = (25832, 10285)
+ORIGIN_MODES = ("absolute", "map_conversion", "site")
 
 
 def main() -> None:
@@ -82,11 +87,12 @@ def main() -> None:
             "type": Component(title="Model Type", value="Extruded Flurstuecke as IfcBuildingElementProxy"),
         },
     )
-    for epsg in OUTPUT_EPSGS:
+    for epsg, mode in product(OUTPUT_EPSGS, ORIGIN_MODES):
         request_body = RequestParams(
-            bbox=_EXAMPLE_BBOX, containers=[container], source_epsg=SOURCE_EPSG, output_epsg=epsg
+            bbox=_EXAMPLE_BBOX, containers=[container], source_epsg=SOURCE_EPSG, output_epsg=epsg, origin_mode=mode
         )
-        output_file = here.parent / f"example_flurstuecke_generic_{epsg}.ifc"
+        suffix = "" if mode == "absolute" else f"_{mode}"
+        output_file = here.parent / f"example_flurstuecke_generic_{epsg}{suffix}.ifc"
 
         logger.info("Building → %s", output_file.name)
         start = time.perf_counter()
@@ -99,7 +105,7 @@ def main() -> None:
         if not result:
             logger.error("IFC build failed", extra={"debug_category": "error"})
             sys.exit(1)
-        logger.info("TIMING Flurstuecke EPSG:%d: %.3f s  → %s", epsg, elapsed, result.name)
+        logger.info("TIMING Flurstuecke EPSG:%d %s: %.3f s  → %s", epsg, mode, elapsed, result.name)
         logger.info(
             "OK → %s\n%s",
             result.name,

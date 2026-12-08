@@ -7,12 +7,16 @@ Loads the Hamburg OGC API FeatureCollections with **EPSG:25832**
 ``response_OGC_linienhafte_biotope_geschuetzt.json``,
 ``response_OGC_punkthafte_biotope_nicht_geschuetzt.json``,
 ``response_OGC_punkthafte_biotope_geschuetzt.json``
-(files have to be placed next to this script) and writes ``<input file name>_<epsg>.ifc`` per code in ``OUTPUT_EPSGS``
-with biotopes as 30 m ``IfcBuildingElementProxy`` volumes standing on ``z = 0``.
+(files have to be placed next to this script) and writes ``<input file name>_<epsg>[_<mode>].ifc`` per code in
+``OUTPUT_EPSGS`` and mode in ``ORIGIN_MODES`` with biotopes as 30 m ``IfcBuildingElementProxy`` volumes standing
+on ``z = 0``.
 In the IFC results, area biotopes are represented as filled polygons,
 line biotopes have a thickness of record.breite_lineares_objekt (or 2 m if None)
 and point biotopes are represented as 5m x 5m boxes centred on the point, all with
-geometry in map metres of that CRS.
+geometry in metres of that CRS.
+``"absolute"`` keeps map coordinates; ``"map_conversion"`` and ``"site"`` write local
+coordinates with the Nullpunktobjekt (bbox lower-left) at 0 / 0 / 0 and its position in
+the IfcMapConversion or the IfcSite placement, so all files of one code overlay.
 
 API references:
 https://api.hamburg.de/datasets/v1/biotopkataster/api?f=html
@@ -23,6 +27,7 @@ from __future__ import annotations
 import subprocess
 import sys
 import time
+from itertools import product
 from pathlib import Path
 from typing import Optional
 
@@ -37,6 +42,7 @@ logger = get_logger()
 SOURCE_EPSG = 25832
 # ETRS89 / UTM zone 32N and ETRS89 / Gauss-Krueger zone 3 (Hamburg).
 OUTPUT_EPSGS = (25832, 10285)
+ORIGIN_MODES = ("absolute", "map_conversion", "site")
 
 
 EXAMPLES = [
@@ -117,12 +123,13 @@ def generate_ifc_from_biotope_json(input_file: Path, bbox: BoundingBoxParams, is
         },
     )
 
-    for output_epsg in OUTPUT_EPSGS:
+    for output_epsg, mode in product(OUTPUT_EPSGS, ORIGIN_MODES):
         request_body = RequestParams(
-            bbox=bbox, containers=[container], source_epsg=SOURCE_EPSG, output_epsg=output_epsg
+            bbox=bbox, containers=[container], source_epsg=SOURCE_EPSG, output_epsg=output_epsg, origin_mode=mode
         )
 
-        output_file = input_file.with_name(f"{input_file.stem}_{output_epsg}.ifc")
+        suffix = "" if mode == "absolute" else f"_{mode}"
+        output_file = input_file.with_name(f"{input_file.stem}_{output_epsg}{suffix}.ifc")
 
         logger.info("Building → %s", output_file.name)
 
@@ -140,7 +147,7 @@ def generate_ifc_from_biotope_json(input_file: Path, bbox: BoundingBoxParams, is
             logger.error("IFC build failed", extra={"debug_category": "error"})
             sys.exit(1)
 
-        logger.info("TIMING Biotopes EPSG:%d: %.3f s → %s", output_epsg, elapsed, result.name)
+        logger.info("TIMING Biotopes EPSG:%d %s: %.3f s → %s", output_epsg, mode, elapsed, result.name)
         logger.info(
             "OK → %s\n%s",
             result.name,

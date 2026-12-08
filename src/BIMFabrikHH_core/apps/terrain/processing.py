@@ -1161,8 +1161,6 @@ def _triangulate_polygon_xy(xy: np.ndarray) -> Tuple[np.ndarray, List[List[int]]
 def build_water_polygon_meshes(
     rings: Sequence[GuideRing],
     rings_z: Sequence[np.ndarray],
-    *,
-    origin_shift: Optional[Tuple[float, float]] = None,
 ) -> Dict[str, TerrainMesh]:
     """Triangulated water surfaces with no interior DGM points.
 
@@ -1186,7 +1184,6 @@ def build_water_polygon_meshes(
         grouped.setdefault(ring.nutzart, []).append((ring.xy, z))
 
     out: Dict[str, TerrainMesh] = {}
-    ox, oy = origin_shift if origin_shift is not None else (0.0, 0.0)
     for nutzart, items in grouped.items():
         vertices: List[List[float]] = []
         faces: List[List[int]] = []
@@ -1207,7 +1204,7 @@ def build_water_polygon_meshes(
                 z_out = z[np.argmin(d2, axis=1)]
             start = len(vertices)
             for (x, y), zi in zip(out_xy, z_out):
-                vertices.append([float(x) - ox, float(y) - oy, float(zi)])
+                vertices.append([float(x), float(y), float(zi)])
             faces.extend([[start + a, start + b, start + c] for a, b, c in local])
         if vertices and faces:
             vertices, faces = drop_sliver_faces(vertices, faces)
@@ -1419,20 +1416,13 @@ def transformer_to_dgm(source_epsg: Optional[int]) -> Optional[CoordinateTransfo
     return CoordinateTransformer.from_source_to_output(source_epsg, DGM_TILE_EPSG)
 
 
-def dgm_output_transformer(output_epsg: Optional[int], *, move_to_origin: bool = False) -> CoordinateTransformer:
+def dgm_output_transformer(output_epsg: Optional[int]) -> CoordinateTransformer:
     """Transformer from the DGM tile CRS (heights DHHN2016) into ``output_epsg``.
 
     Identity when ``output_epsg`` is ``None``. Its target is the CRS the IFC
     header, basepoint and LandXML are written in.
-
-    Raises:
-        ValueError: ``move_to_origin`` together with a different ``output_epsg``;
-            the shifted vertices are local and cannot be transformed.
     """
-    transformer = CoordinateTransformer.from_source_to_output(DGM_TILE_EPSG, output_epsg, DGM_TILE_VERTICAL_EPSG)
-    if move_to_origin and not transformer.is_identity:
-        raise ValueError(f"move_to_origin cannot be combined with output_epsg EPSG:{output_epsg}")
-    return transformer
+    return CoordinateTransformer.from_source_to_output(DGM_TILE_EPSG, output_epsg, DGM_TILE_VERTICAL_EPSG)
 
 
 def transform_record_rings(records: Sequence[Any], transformer: Optional[CoordinateTransformer]) -> List[Any]:
@@ -1466,11 +1456,13 @@ def resolve_guide_records(
 
 
 def transform_mesh(mesh: TerrainMesh, transformer: CoordinateTransformer) -> TerrainMesh:
-    """``mesh`` with vertex and nullpunkt XY transformed; Z and faces unchanged."""
+    """``mesh`` with vertex and nullpunkt XY transformed; faces unchanged.
+
+    Z only changes with an origin (local coordinates).
+    """
     if transformer.is_identity or mesh.is_empty():
         return mesh
-    arr = np.asarray(mesh.vertices, dtype=float)
-    arr[:, 0], arr[:, 1] = transformer.transformer.transform(arr[:, 0], arr[:, 1])
+    arr = transformer.transform_xyz_array(np.asarray(mesh.vertices, dtype=float))
     nullpunkt = transformer.transform_point(*mesh.nullpunkt)[:2] if mesh.nullpunkt is not None else None
     return TerrainMesh(vertices=arr.tolist(), faces=mesh.faces, nullpunkt=nullpunkt)
 
@@ -1537,7 +1529,6 @@ def extract_mesh_adaptive(
     importance_threshold: float = 0.1,
     bbox_utm: Optional[Tuple[float, float, float, float]] = None,
     buffer_meters: float = 100.0,
-    move_to_origin: bool = False,
     guide_records: Optional[Sequence[Any]] = None,
     guide_edge_spacing_m: float = DEFAULT_GUIDE_EDGE_SPACING_M,
     water_meshes: Optional[Dict[str, TerrainMesh]] = None,
@@ -1546,9 +1537,8 @@ def extract_mesh_adaptive(
 
     This is the full adaptive-sampling pipeline: per-file feature-aware
     point sampling, optional bbox cropping with a buffer, regular
-    boundary points sampled directly from the rasters, Delaunay
-    triangulation of the combined cloud, and optional translation so the
-    mesh origin sits at ``(0, 0)``.
+    boundary points sampled directly from the rasters and Delaunay
+    triangulation of the combined cloud.
 
     Args:
         tif_files: Paths or URLs (absolute, or relative to ``folder_path``).
@@ -1563,9 +1553,6 @@ def extract_mesh_adaptive(
         buffer_meters: Half-width of the buffer applied to ``bbox_utm``
             when collecting interior points (not the final bbox used for
             boundary stitching, which is unbuffered).
-        move_to_origin: When ``True`` and ``bbox_utm`` is provided, the
-            output mesh is translated so ``(bbox.min_x, bbox.min_y)``
-            becomes ``(0, 0)`` and the nullpunkt reflects that.
         guide_records: Optional ALKIS ``Nutzung`` records. When given,
             densified ring edges become Bruchkanten in a constrained
             Delaunay TIN. Water rings drop interior DGM points; standing
@@ -1580,9 +1567,8 @@ def extract_mesh_adaptive(
             the street are not added.
 
     Returns:
-        A :class:`TerrainMesh`. ``nullpunkt`` is set to the bbox corner
-        (or ``(0, 0)`` when ``move_to_origin`` is requested); when no
-        bbox is given, it's set to the minimum ``(x, y)`` of the mesh.
+        A :class:`TerrainMesh`. ``nullpunkt`` is set to the bbox corner;
+        when no bbox is given, it's set to the minimum ``(x, y)`` of the mesh.
     """
     tif_list: List[Union[str, Path]] = list(tif_files)
 
@@ -1724,8 +1710,7 @@ def extract_mesh_adaptive(
         flatten_planar_water_z(guide_rings, guide_rings_z)
         smooth_flowing_water_z(guide_rings, guide_rings_z)
         if water_meshes is not None:
-            shift = (bbox_utm[0], bbox_utm[1]) if (move_to_origin and bbox_utm is not None) else None
-            water_meshes.update(build_water_polygon_meshes(guide_rings, guide_rings_z, origin_shift=shift))
+            water_meshes.update(build_water_polygon_meshes(guide_rings, guide_rings_z))
 
     if bbox_utm is not None and boundary_x is not None and boundary_z is not None:
         x_coords, y_coords, z_values = filter_and_add_boundary(
@@ -1763,12 +1748,8 @@ def extract_mesh_adaptive(
     arr[:, 1] = np.round(arr[:, 1], 6)
     arr[:, 2] = np.round(arr[:, 2], 4)
 
-    if move_to_origin and bbox_utm is not None:
-        arr[:, 0] -= bbox_utm[0]
-        arr[:, 1] -= bbox_utm[1]
-        nullpunkt: Tuple[float, float] = (0.0, 0.0)
-    elif bbox_utm is not None:
-        nullpunkt = (bbox_utm[0], bbox_utm[1])
+    if bbox_utm is not None:
+        nullpunkt: Tuple[float, float] = (bbox_utm[0], bbox_utm[1])
     else:
         nullpunkt = (float(arr[:, 0].min()), float(arr[:, 1].min()))
 

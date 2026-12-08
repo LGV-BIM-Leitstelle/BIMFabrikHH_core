@@ -38,9 +38,9 @@ from BIMFabrikHH_core.apps.terrain.processing import (
 )
 from BIMFabrikHH_core.config.logging_config import get_logger
 from BIMFabrikHH_core.config.paths import PathConfig
-from BIMFabrikHH_core.core.geometry import basepoint_pset_values
+from BIMFabrikHH_core.core.geometry import basepoint_pset_values, basepoint_xyz, local_transformer
 from BIMFabrikHH_core.core.georeferencing import DGM_TILE_VERTICAL_EPSG, bbox_request_params_to_epsg25832
-from BIMFabrikHH_core.core.model_creator import psets_to_wire
+from BIMFabrikHH_core.core.model_creator import psets_to_wire, rust_origin_options
 from BIMFabrikHH_core.core.ogc_extractor.ogc_values_extractor import extract_project_info, extract_psets_basepoint
 from BIMFabrikHH_core.data_models.params_tree import RequestParams
 from BIMFabrikHH_core.data_models.pydantic_georeferencing import CoordinateSystem
@@ -92,10 +92,13 @@ class TerrainRustApp:
         ``psets`` defaults to ``terrain_mapping.specs()``. Pass ``[]`` for none.
         ``basepoint_size`` is the Nullpunktobjekt edge length, as in :class:`TerrainGenericApp`.
         Basepoint is ``request_params.basepoint`` (XYZ in ``epsg``), else
-        ``basepoint_origin``, else ``mesh.nullpunkt``, else the request bbox
-        lower-left in EPSG:25832. ``epsg`` is the CRS of the
+        ``basepoint_origin`` (in the DGM tile CRS EPSG:25832), else the request
+        bbox lower-left, else ``mesh.nullpunkt``, as in :class:`TerrainGenericApp`
+        (see :meth:`_basepoint`). ``epsg`` is the CRS of the
         mesh; the IFC header gets it with the DGM height system (DHHN2016).
         Omit ``color`` to use Rust ``TERRAIN_RGB`` (102, 204, 0).
+        ``request_params.origin_mode`` writes local coordinates around the
+        basepoint; Rust shifts the mesh (see :func:`rust_origin_options`).
         """
         if mesh.is_empty():
             logger.warning("TerrainRustApp.build_ifc: empty mesh.")
@@ -106,8 +109,8 @@ class TerrainRustApp:
         if psets is None:
             psets = default_psets()
         project_name, site_name, _ = extract_project_info(request_params.containers)
-        basepoint = TerrainRustApp._basepoint(basepoint_origin, request_params, mesh)
-        extra: Dict[str, Any] = {}
+        basepoint = TerrainRustApp._basepoint(basepoint_origin, request_params, mesh, epsg)
+        extra: Dict[str, Any] = TerrainRustApp._origin_options(request_params, epsg, basepoint)
         if color is not None:
             extra["color"] = color
         written = terrain_to_ifc(
@@ -154,7 +157,7 @@ class TerrainRustApp:
         :func:`terrain_part_style` and :func:`terrain_part_psets`). ``psets``
         overrides the leftover ``DGM`` part's psets only.
         The leftover ``DGM`` part uses Rust ``TERRAIN_RGB`` unless ``color``
-        is passed.
+        is passed. ``request_params.origin_mode`` works as in :meth:`build_ifc`.
         """
         parts = [(label, m) for label, m in parts if not m.is_empty()]
         if not parts:
@@ -165,7 +168,7 @@ class TerrainRustApp:
         dest.parent.mkdir(parents=True, exist_ok=True)
         project_name, site_name, _ = extract_project_info(request_params.containers)
         anchor = next((m for _, m in parts), None)
-        basepoint = TerrainRustApp._basepoint(basepoint_origin, request_params, anchor)
+        basepoint = TerrainRustApp._basepoint(basepoint_origin, request_params, anchor, epsg)
 
         payload: List[Dict[str, Any]] = []
         style_fallback: RgbTuple = color if color is not None else (0, 0, 0)
@@ -195,6 +198,7 @@ class TerrainRustApp:
             basepoint_size=basepoint_size,
             basepoint_psets=basepoint_pset_values(extract_psets_basepoint(request_params.containers or [])),
             progress=progress,
+            **TerrainRustApp._origin_options(request_params, epsg, basepoint),
         )
         logger.info("TerrainRustApp wrote %d part(s) → %s", len(payload), written)
         return Path(written)
@@ -208,7 +212,6 @@ class TerrainRustApp:
         folder_path: Optional[Union[str, Path]] = None,
         min_points: int = 1000,
         importance_threshold: float = 0.1,
-        move_to_origin: bool = False,
         output_path: Optional[Union[str, Path]] = None,
         output_name: str = _DEFAULT_OUTPUT_NAME,
         basepoint_origin: Optional[Tuple[float, float]] = None,
@@ -240,7 +243,7 @@ class TerrainRustApp:
         basepoint and the LandXML use that CRS. ``basepoint_origin`` is in the
         DGM tile CRS.
         """
-        transformer = dgm_output_transformer(request_params.output_epsg, move_to_origin=move_to_origin)
+        transformer = dgm_output_transformer(request_params.output_epsg)
         guide_records = resolve_guide_records(guide_records, source_epsg=request_params.source_epsg)
 
         bbox_utm = bbox_request_params_to_epsg25832(request_params)
@@ -251,7 +254,6 @@ class TerrainRustApp:
             min_points=min_points,
             importance_threshold=importance_threshold,
             bbox_utm=bbox_utm,
-            move_to_origin=move_to_origin,
             guide_records=guide_records,
             guide_edge_spacing_m=guide_edge_spacing_m,
             water_meshes=water_meshes,
@@ -267,8 +269,6 @@ class TerrainRustApp:
         )
         mesh = transform_mesh(mesh, transformer)
         labeled = [(label, transform_mesh(part, transformer)) for label, part in labeled]
-        if basepoint_origin is not None:
-            basepoint_origin = transformer.transform_point(*basepoint_origin)[:2]
         epsg = transformer.target_epsg
 
         if labeled:
@@ -312,17 +312,33 @@ class TerrainRustApp:
         basepoint_origin: Optional[Tuple[float, float]],
         request_params: RequestParams,
         mesh: Optional[TerrainMesh],
+        epsg: int,
     ) -> Optional[Tuple[float, float, float]]:
-        """Basepoint XYZ: ``request_params.basepoint``, else the explicit origin,
-        else ``mesh.nullpunkt``, else bbox LL; the last three at height 0."""
-        if request_params.basepoint_xyz is not None:
-            return request_params.basepoint_xyz
-        basepoint = basepoint_origin or (mesh.nullpunkt if mesh is not None else None)
-        if basepoint is None:
-            bbox_utm = bbox_request_params_to_epsg25832(request_params)
-            if bbox_utm is not None:
-                basepoint = (bbox_utm[0], bbox_utm[1])
-        return None if basepoint is None else (basepoint[0], basepoint[1], 0.0)
+        """Basepoint XYZ in ``epsg``, resolved like :class:`TerrainGenericApp` (see :func:`basepoint_xyz`).
+
+        ``request_params.basepoint``, else ``basepoint_origin`` (DGM tile CRS),
+        else the request bbox lower-left, else ``mesh.nullpunkt`` (a mesh
+        without bbox); the last three at height 0.
+        """
+        basepoint = basepoint_xyz(
+            basepoint=request_params.basepoint_xyz,
+            basepoint_origin=basepoint_origin,
+            bbox_wgs84=request_params.bbox_as_wgs84_tuple,
+            transformer=dgm_output_transformer(epsg),
+        )
+        if basepoint is None and mesh is not None and mesh.nullpunkt is not None:
+            basepoint = (mesh.nullpunkt[0], mesh.nullpunkt[1], 0.0)
+        return basepoint
+
+    @staticmethod
+    def _origin_options(
+        request_params: RequestParams,
+        epsg: int,
+        basepoint: Optional[Tuple[float, float, float]],
+    ) -> Dict[str, Any]:
+        """Rust origin keywords for ``request_params.origin_mode`` around ``basepoint`` (in ``epsg``)."""
+        transformer = local_transformer(dgm_output_transformer(epsg), request_params.origin_mode, basepoint=basepoint)
+        return rust_origin_options(transformer)
 
 
 __all__ = ["TerrainRustApp"]

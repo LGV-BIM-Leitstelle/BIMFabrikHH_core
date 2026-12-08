@@ -1,5 +1,7 @@
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, get_args
+
+from BIMFabrikHH_core.data_models.pydantic_georeferencing import OriginMode
 
 from .config import ogc_extractor_settings
 
@@ -55,6 +57,37 @@ def extract_level_of_geometry(containers: List[Any], default: Optional[int] = No
                 level_of_geom = component.value
 
     return level_of_geom
+
+
+def extract_origin_mode(containers: List[Any], default: OriginMode = "absolute") -> OriginMode:
+    """
+    Extract the origin_mode from the slider of the "origin_mode" container.
+
+    The slider value 1 / 2 / 3 is the position in ``OriginMode``: absolute,
+    map_conversion, site.
+
+    Args:
+        containers: List of container objects.
+        default: Value to return when no container carries a slider value.
+
+    Returns:
+        OriginMode: absolute, map_conversion or site
+
+    Raises:
+        ValueError: The slider value is not 1, 2 or 3.
+    """
+    modes = get_args(OriginMode)
+    origin_mode = default
+
+    for container in containers or []:
+        if container.containerId == ogc_extractor_settings.ORIGIN_MODE_CONTAINER_ID and container.components:
+            component = container.components.get(ogc_extractor_settings.ORIGIN_MODE_COMPONENT_KEY)
+            if component and component.value is not None:
+                if str(component.value) not in {str(index) for index in range(1, len(modes) + 1)}:
+                    raise ValueError(f"origin_mode slider value must be 1 to {len(modes)}, got {component.value!r}")
+                origin_mode = modes[int(component.value) - 1]
+
+    return origin_mode
 
 
 def extract_psets_basepoint(containers: List[Any]) -> Dict[str, Dict[str, Any]]:

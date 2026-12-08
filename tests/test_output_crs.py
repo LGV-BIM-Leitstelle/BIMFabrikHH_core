@@ -823,12 +823,6 @@ def test_transform_mesh_moves_xy_and_nullpunkt_keeps_z_and_faces() -> None:
     assert transform_mesh(mesh, dgm_output_transformer(None)) is mesh
 
 
-def test_dgm_output_transformer_rejects_move_to_origin_with_output() -> None:
-    assert dgm_output_transformer(None, move_to_origin=True).is_identity
-    with pytest.raises(ValueError, match="move_to_origin"):
-        dgm_output_transformer(GK, move_to_origin=True)
-
-
 @pytest.mark.parametrize("app_name", ["generic", "rust"])
 def test_terrain_from_geotiffs_writes_output_epsg(app_name: str, tmp_path: Path, monkeypatch) -> None:
     if app_name == "rust":

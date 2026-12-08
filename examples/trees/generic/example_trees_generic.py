@@ -12,8 +12,12 @@ This example does **not** fetch cadastral data or use pandas. It places
 Set ``USE_DGM = False`` to keep the hand-written Z and skip raster
 sampling; with it on, Z comes from the DGM1 tiles covering that crop.
 
-One IFC is written per code in ``OUTPUT_EPSGS`` (``example_trees_generic_<epsg>.ifc``):
-the records are in ``SOURCE_EPSG`` and the app transforms them into each output CRS.
+One IFC is written per code in ``OUTPUT_EPSGS`` and mode in ``ORIGIN_MODES``
+(``example_trees_generic_<epsg>[_<mode>].ifc``): the records are in ``SOURCE_EPSG``
+and the app transforms them into each output CRS. ``"absolute"`` keeps map coordinates;
+``"map_conversion"`` and ``"site"`` write local coordinates with the Nullpunktobjekt
+(bbox lower-left) at 0 / 0 / 0 and its position in the IfcMapConversion or the
+IfcSite placement, so all files of one code overlay.
 """
 
 from __future__ import annotations
@@ -34,7 +38,8 @@ TRUNK_COLOR: Tuple[float, float, float] = (0.44, 0.27, 0.18)
 CROWN_COLOR: Tuple[float, float, float] = (0.13, 0.50, 0.18)
 LEVEL_OF_DETAIL: int = 2
 TRUNK_SEGMENTS: int = 10
-OUTPUT_FILENAME: str = "example_trees_generic_{epsg}.ifc"
+OUTPUT_FILENAME: str = "example_trees_generic_{epsg}{suffix}.ifc"
+ORIGIN_MODES: Tuple[str, ...] = ("absolute", "map_conversion", "site")
 # The random positions are drawn in ETRS89 / UTM zone 32N, like the Hamburg services.
 SOURCE_EPSG: int = 25832
 # ETRS89 / UTM zone 32N and ETRS89 / Gauss-Krueger zone 3 (Hamburg).
@@ -136,20 +141,22 @@ def main() -> None:
     )
 
     for epsg in OUTPUT_EPSGS:
-        out = TreesGenericApp.build_ifc(
-            records,
-            output_path=OUTPUT_FILENAME.format(epsg=epsg),
-            include_property_sets=True,
-            trunk_color=TRUNK_COLOR,
-            crown_color=CROWN_COLOR,
-            name_prefix=NAME_PREFIX,
-            validate=True,
-            bbox_wgs84=BBOX_WGS84,
-            tif_files=tif_files,
-            source_epsg=SOURCE_EPSG,
-            output_epsg=epsg,
-        )
-        logging.info("Done. EPSG:%d IFC path: %s", epsg, out)
+        for mode in ORIGIN_MODES:
+            out = TreesGenericApp.build_ifc(
+                records,
+                output_path=OUTPUT_FILENAME.format(epsg=epsg, suffix="" if mode == "absolute" else f"_{mode}"),
+                include_property_sets=True,
+                trunk_color=TRUNK_COLOR,
+                crown_color=CROWN_COLOR,
+                name_prefix=NAME_PREFIX,
+                validate=True,
+                bbox_wgs84=BBOX_WGS84,
+                origin_mode=mode,
+                tif_files=tif_files,
+                source_epsg=SOURCE_EPSG,
+                output_epsg=epsg,
+            )
+            logging.info("Done. EPSG:%d %s IFC path: %s", epsg, mode, out)
 
 
 if __name__ == "__main__":

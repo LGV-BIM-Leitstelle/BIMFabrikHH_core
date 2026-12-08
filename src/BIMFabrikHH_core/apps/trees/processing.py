@@ -555,14 +555,15 @@ def drape_records_on_dgm(
 def transform_record_positions(
     records: List[TreeRecord], transformer: Optional[CoordinateTransformer]
 ) -> List[TreeRecord]:
-    """Return copies of ``records`` with XY transformed by ``transformer``; Z is unchanged.
+    """Return copies of ``records`` with positions transformed by ``transformer``.
 
+    XY go into the output CRS; Z only changes with an origin (local coordinates).
     ``None`` (no known CRS) or an identity transformer keep the positions as they are.
     """
     if transformer is None or transformer.is_identity or not records:
         return list(records)
-    xs, ys = transformer.transform_xy_batch([r.position[0] for r in records], [r.position[1] for r in records])
-    return [rec.model_copy(update={"position": (x, y, float(rec.position[2]))}) for rec, x, y in zip(records, xs, ys)]
+    xyz = transformer.transform_xyz_array(np.array([r.position for r in records], dtype=float))
+    return [rec.model_copy(update={"position": tuple(p)}) for rec, p in zip(records, xyz.tolist())]
 
 
 def validate_tree_records(

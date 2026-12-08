@@ -108,7 +108,7 @@ def test_line_element_offset_is_half_the_thickness(element_options):
         **element_options,
     )
 
-    assert [part.item.basis.offset for part in result.children] == [2.0, 2.0]
+    assert [part.item.item.basis.offset for part in result.children] == [2.0, 2.0]
 
 
 def test_build_ifc_drops_line_parts_below_two_vertices(biotope_record, tmp_path, monkeypatch, caplog):

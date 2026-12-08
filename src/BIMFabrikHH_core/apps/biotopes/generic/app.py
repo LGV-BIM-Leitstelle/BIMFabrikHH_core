@@ -13,9 +13,9 @@ from ifcfactory import BIMFactoryElement, Box, Extrusion, Polygon, PolylineOffse
 from pydantic import BaseModel
 
 from BIMFabrikHH_core.config.logging_config import get_logger
-from BIMFabrikHH_core.core.geometry import place_basepoint
-from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer, warn_if_degree_coordinates
-from BIMFabrikHH_core.core.model_creator import georeference_options, init_ifc_project
+from BIMFabrikHH_core.core.geometry import local_transformer, place_basepoint
+from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer, local_height, warn_if_degree_coordinates
+from BIMFabrikHH_core.core.model_creator import georeference_options, georeference_site, init_ifc_project
 from BIMFabrikHH_core.core.ogc_extractor import MultiPolygon, transform_line_xy, transform_polygon_rings
 from BIMFabrikHH_core.core.ogc_extractor.ogc_values_extractor import extract_psets_basepoint
 from BIMFabrikHH_core.data_models.biotopes import BiotopeRecord, BiotopeShape, collect_biotope_psets
@@ -68,6 +68,9 @@ class BiotopesGenericApp:
         (25832 for the Hamburg OGC API) and are transformed into
         ``request_params.output_epsg`` when given. Without ``source_epsg`` the
         IFC gets no georeferencing and no bbox basepoint.
+        ``request_params.origin_mode`` writes local coordinates around the
+        Nullpunktobjekt (see :func:`local_transformer`); the extrusions then
+        start from the local height of map ``z = 0``.
 
         Raises:
             ValueError: ``request_params.output_epsg`` without ``source_epsg``.
@@ -76,8 +79,14 @@ class BiotopesGenericApp:
             logger.error("No biotope records to export.")
             return None
 
-        transformer = CoordinateTransformer.from_source_to_output(
-            request_params.source_epsg, request_params.output_epsg, request_params.vertical_epsg
+        transformer = local_transformer(
+            CoordinateTransformer.from_source_to_output(
+                request_params.source_epsg, request_params.output_epsg, request_params.vertical_epsg
+            ),
+            request_params.origin_mode,
+            basepoint=request_params.basepoint_xyz,
+            basepoint_origin=basepoint_origin,
+            bbox_wgs84=request_params.bbox_as_wgs84_tuple,
         )
         for rec in records:
             if rec.polygons is not None:
@@ -91,8 +100,7 @@ class BiotopesGenericApp:
             _t0 = time.perf_counter()
             model_builder = init_ifc_project(
                 request_params=request_params,
-                coordinate_operation=coordinate_operation,
-                **georeference_options(transformer),
+                **georeference_options(transformer, coordinate_operation),
             )
             model = model_builder.model
             if model is None:
@@ -110,6 +118,7 @@ class BiotopesGenericApp:
                 "transparency": transparency,
                 "overwrite_hyperlink": pset_hyperlink,
                 "include_property_sets": include_property_sets,
+                "base_z": local_height(transformer),
             }
             for rec in records:
                 element_color = color if color is not None else rec.element_color
@@ -157,6 +166,7 @@ class BiotopesGenericApp:
                 inst=model_builder.building,
                 items=elements,
                 on_progress=None,
+                placement_rel_to_container=request_params.origin_mode == "site",
             )
             if phase_timings is not None:
                 phase_timings["build_in_s"] = time.perf_counter() - _t0
@@ -171,6 +181,7 @@ class BiotopesGenericApp:
                 psets=extract_psets_basepoint(request_params.containers or []),
                 transformer=transformer,
             )
+            georeference_site(model, model_builder.site, transformer)
 
             _t0 = time.perf_counter()
             saved_path = model_builder.save_ifc_to_output(output_name, output_path=output_path)
@@ -197,13 +208,14 @@ def _polygon_biotope_element_from_record(
     transparency: float,
     overwrite_hyperlink: Optional[Pset_Hyperlink],
     include_property_sets: bool,
+    base_z: float = 0.0,
 ) -> BIMFactoryElement:
-    """One ``IfcBuildingElementProxy`` per biotope, one extrusion per MultiPolygon part."""
+    """One ``IfcBuildingElementProxy`` per biotope, one extrusion per MultiPolygon part, from ``base_z``."""
     styled_parts: List[Style] = []
 
     for polygon in multipolygon:
         profile = Polygon(points=polygon.exterior, voids=polygon.holes)
-        extruded = Extrusion(basis=profile, depth=extrusion_depth)
+        extruded = Transform(item=Extrusion(basis=profile, depth=extrusion_depth), translation=(0.0, 0.0, base_z))
         styled_parts.append(Style(item=extruded, rgb=color, transparency=transparency, cad_layer=cad_layer))
 
     return _biotope_element(
@@ -224,8 +236,9 @@ def _line_biotope_element_from_record(
     transparency: float,
     overwrite_hyperlink: Optional[Pset_Hyperlink],
     include_property_sets: bool,
+    base_z: float = 0.0,
 ) -> BIMFactoryElement:
-    """One ``IfcBuildingElementProxy`` per biotope, one extrusion per line part.
+    """One ``IfcBuildingElementProxy`` per biotope, one extrusion per line part, from ``base_z``.
     Each line part is represented as an extruded polyline with thickness.
     The thickness is taken from ``record.breite_lineares_objekt`` or defaults to 2.0."""
     # PolylineOffset.offset is the distance to each side of the line, i.e. half the thickness.
@@ -233,7 +246,9 @@ def _line_biotope_element_from_record(
     styled_parts: List[Style] = []
     for line in lines:
         line_with_thickness = PolylineOffset(points=line, offset=half_thickness)
-        extrusion = Extrusion(basis=line_with_thickness, depth=extrusion_depth)
+        extrusion = Transform(
+            item=Extrusion(basis=line_with_thickness, depth=extrusion_depth), translation=(0.0, 0.0, base_z)
+        )
 
         styled_parts.append(Style(item=extrusion, rgb=color, transparency=transparency, cad_layer=cad_layer))
 
@@ -270,15 +285,16 @@ def _point_biotope_element_from_record(
     transparency: float,
     overwrite_hyperlink: Optional[Pset_Hyperlink],
     include_property_sets: bool,
+    base_z: float = 0.0,
 ) -> BIMFactoryElement:
     """One ``IfcBuildingElementProxy`` per biotope. The point biotope is represented as an extruded square box
-    centred on the point."""
+    centred on the point, from ``base_z``."""
     box = Box(width=_POINT_BOX_SIZE_M, depth=_POINT_BOX_SIZE_M, height=extrusion_depth)
 
     # Box spans (0, 0) to (size, size), so it is shifted by half its size to centre it.
     half_size = _POINT_BOX_SIZE_M / 2
     styled = Style(item=box, rgb=color, transparency=transparency, cad_layer=cad_layer)
-    placed = Transform(item=styled, translation=(point[0] - half_size, point[1] - half_size, 0.0))
+    placed = Transform(item=styled, translation=(point[0] - half_size, point[1] - half_size, base_z))
 
     return _biotope_element(
         record=record,

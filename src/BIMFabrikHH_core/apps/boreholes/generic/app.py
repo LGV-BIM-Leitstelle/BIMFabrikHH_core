@@ -32,9 +32,9 @@ from numpy import array
 from pydantic import BaseModel
 
 from BIMFabrikHH_core.config.logging_config import get_logger
-from BIMFabrikHH_core.core.geometry import place_basepoint
-from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer, warn_if_degree_coordinates
-from BIMFabrikHH_core.core.model_creator import georeference_options, init_ifc_project
+from BIMFabrikHH_core.core.geometry import local_transformer, place_basepoint
+from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer, local_height, warn_if_degree_coordinates
+from BIMFabrikHH_core.core.model_creator import georeference_options, georeference_site, init_ifc_project
 from BIMFabrikHH_core.core.ogc_extractor import extract_psets_basepoint
 from BIMFabrikHH_core.data_models.boreholes import (BoreholeLayer,
                                                     BoreholeRecord,
@@ -92,6 +92,7 @@ def _cylinder_element_from_layer(
     materials: Dict[str, Material],
     hyperlink_override: Optional[Pset_Hyperlink],
     include_property_sets: bool,
+    base_z: float = 0.0,
 ) -> BIMFactoryElement:
     layer_color: RgbTuple = color if color is not None else layer.visual_rgb
     cad_layer = _cad_layer_name(layer.din_color_name)
@@ -109,7 +110,7 @@ def _cylinder_element_from_layer(
     )
     placed = Transform(
         item=styled,
-        translation=(record.easting, record.northing, layer.lower_height),
+        translation=(record.easting, record.northing, layer.lower_height + base_z),
     )
 
     # The record already carries its own Pset_Hyperlink built from the borehole id.
@@ -133,7 +134,12 @@ def _cylinder_element_from_layer(
 
 
 def _square_element_from_water(
-    *, record: BoreholeRecord, length: float, water_color: RgbTuple = (0.05, 0.53, 0.8), transparency: float = 0.8
+    *,
+    record: BoreholeRecord,
+    length: float,
+    base_z: float = 0.0,
+    water_color: RgbTuple = (0.05, 0.53, 0.8),
+    transparency: float = 0.8,
 ) -> BIMFactoryElement | None:
     if record.groundwater is None:
         return None
@@ -160,7 +166,7 @@ def _square_element_from_water(
     )
     placed = Transform(
         item=styled,
-        translation=(record.easting, record.northing, groundwater),
+        translation=(record.easting, record.northing, groundwater + base_z),
     )
 
     element_psets: List[BaseModel] = collect_groundwater_psets(
@@ -211,7 +217,9 @@ class BoreholesGenericApp:
                 compound source needs ``output_epsg``); without it the IFC gets
                 no georeferencing
                 and no bbox basepoint. ``output_epsg`` transforms into another
-                CRS and needs ``source_epsg``.
+                CRS and needs ``source_epsg``. ``origin_mode`` writes local
+                coordinates around the Nullpunktobjekt (see
+                :func:`local_transformer`); the NHN heights lose its height.
             output_path: Explicit target file; defaults to the output folder.
             output_name: Filename used when ``output_path`` is ``None``.
             coordinate_operation: Override for the map conversion.
@@ -235,8 +243,14 @@ class BoreholesGenericApp:
         if not records:
             logger.error("No borehole records to export.")
             return None
-        transformer = CoordinateTransformer.from_source_to_output(
-            request_params.source_epsg, request_params.output_epsg, request_params.vertical_epsg
+        transformer = local_transformer(
+            CoordinateTransformer.from_source_to_output(
+                request_params.source_epsg, request_params.output_epsg, request_params.vertical_epsg
+            ),
+            request_params.origin_mode,
+            basepoint=request_params.basepoint_xyz,
+            basepoint_origin=basepoint_origin,
+            bbox_wgs84=request_params.bbox_as_wgs84_tuple,
         )
         eastings = [r.easting for r in records]
         northings = [r.northing for r in records]
@@ -251,8 +265,7 @@ class BoreholesGenericApp:
                 ]
             model_builder = init_ifc_project(
                 request_params=request_params,
-                coordinate_operation=coordinate_operation,
-                **georeference_options(transformer),
+                **georeference_options(transformer, coordinate_operation),
             )
             model = model_builder.model
             if model is None:
@@ -264,6 +277,7 @@ class BoreholesGenericApp:
 
             _t0 = time.perf_counter()
             materials: Dict[str, Material] = {}
+            base_z = local_height(transformer)
             layer_elements: List[BIMFactoryElement] = []
             water_elements: List[BIMFactoryElement] = []
             for record in records:
@@ -278,11 +292,14 @@ class BoreholesGenericApp:
                             materials=materials,
                             hyperlink_override=pset_hyperlink,
                             include_property_sets=include_property_sets,
+                            base_z=base_z,
                         )
                     )
                     if on_progress:
                         on_progress()
-                water_square = _square_element_from_water(record=record, length=_DEFAULT_WATER_SQUARE_LENGTH)
+                water_square = _square_element_from_water(
+                    record=record, length=_DEFAULT_WATER_SQUARE_LENGTH, base_z=base_z
+                )
                 if water_square:
                     water_elements.append(water_square)
 
@@ -307,6 +324,7 @@ class BoreholesGenericApp:
                 inst=model_builder.site,
                 items=layer_elements + water_elements,
                 on_progress=None,
+                placement_rel_to_container=request_params.origin_mode == "site",
             )
             if phase_timings is not None:
                 phase_timings["build_in_s"] = time.perf_counter() - _t0
@@ -321,6 +339,7 @@ class BoreholesGenericApp:
                 psets=extract_psets_basepoint(request_params.containers or []),
                 transformer=transformer,
             )
+            georeference_site(model, model_builder.site, transformer)
 
             _t0 = time.perf_counter()
             saved_path = model_builder.save_ifc_to_output(output_name, output_path=output_path)

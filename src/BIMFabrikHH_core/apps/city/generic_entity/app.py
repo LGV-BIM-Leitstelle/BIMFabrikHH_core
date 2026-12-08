@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import ifcopenshell
+import numpy as np
 from ifcfactory import BIMFactoryElement, MeshRepresentation, Style
 
 from BIMFabrikHH_core.apps.city.generic_entity.models import (
@@ -40,14 +41,13 @@ from BIMFabrikHH_core.apps.city.generic_entity.quantities import (
     compute_boundary_quantities,
     face_quantities_to_pset,
 )
+from BIMFabrikHH_core.apps.city.processing import resolve_file_path, with_tile_crs
 from BIMFabrikHH_core.config.logging_config import get_logger
-from BIMFabrikHH_core.core.geometry import place_basepoint
-from BIMFabrikHH_core.core.model_creator import init_ifc_project
+from BIMFabrikHH_core.core.geometry import local_transformer, place_basepoint
+from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer
+from BIMFabrikHH_core.core.model_creator import georeference_options, georeference_site, init_ifc_project
 from BIMFabrikHH_core.data_models.params_tree import RequestParams
-from BIMFabrikHH_core.data_models.pydantic_georeferencing import (
-    CoordinateOperation,
-    CoordinateSystem,
-)
+from BIMFabrikHH_core.data_models.pydantic_georeferencing import CoordinateOperation
 from BIMFabrikHH_core.data_models.pydantic_psets_BIMHH import (
     Pset_Hyperlink,
     default_bim_hamburg_hyperlink,
@@ -85,6 +85,37 @@ def _strip_ifc_quantity_volumes(model: ifcopenshell.file) -> None:
         eq.Quantities = tuple(q for q in quants if q not in drop)
         for q in drop:
             model.remove(q)
+
+
+def _transform_typed_buildings(
+    buildings: Sequence[TypedCityBuilding], transformer: Optional[CoordinateTransformer]
+) -> List[TypedCityBuilding]:
+    """Copies of ``buildings`` with every boundary ring transformed in one batch.
+
+    XY go into the output CRS; Z only changes with an origin (local coordinates).
+    ``None`` or an identity transformer keep the buildings as they are.
+    """
+    if transformer is None or transformer.is_identity:
+        return list(buildings)
+    points = [p for tb in buildings for b in tb.boundaries for ring in (b.ring, *b.interior_rings) for p in ring]
+    moved = iter(map(tuple, transformer.transform_xyz_array(np.array(points, dtype=float)).tolist()))
+
+    def shifted(ring: Sequence) -> List:
+        return [next(moved) for _ in ring]
+
+    return [
+        tb.model_copy(
+            update={
+                "boundaries": [
+                    b.model_copy(
+                        update={"ring": shifted(b.ring), "interior_rings": [shifted(r) for r in b.interior_rings]}
+                    )
+                    for b in tb.boundaries
+                ]
+            }
+        )
+        for tb in buildings
+    ]
 
 
 def _ifc_root_name_from_gml(gml_id: str, gml_name: Optional[str]) -> str:
@@ -204,7 +235,6 @@ class CityGenericEntityApp:
         request_params: RequestParams,
         output_path: Optional[Union[str, Path]] = None,
         output_name: str = _DEFAULT_OUTPUT_NAME,
-        coordinate_system: Optional[CoordinateSystem] = None,
         coordinate_operation: Optional[CoordinateOperation] = None,
         color: RgbTuple = _DEFAULT_RGB,
         cad_layer: str = _DEFAULT_LAYER,
@@ -218,19 +248,38 @@ class CityGenericEntityApp:
         export_quantity_sets: bool = False,
         include_volume_in_quantity_sets: bool = False,
     ) -> Optional[Path]:
+        """Build an IFC file with one ``IfcBuilding`` per typed city building.
+
+        EPSG handling as in :meth:`CityGenericApp.build_ifc`: the buildings
+        are in ``request_params.source_epsg`` and are transformed into
+        ``request_params.output_epsg`` when given; without ``source_epsg``
+        they are written as they are and the IFC gets no georeferencing.
+        ``request_params.origin_mode`` writes local coordinates around the
+        Nullpunktobjekt (see :func:`local_transformer`). ``basepoint_origin``
+        is in ``source_epsg``.
+        """
         if not buildings:
             logger.error("CityGenericEntityApp.build_ifc: no buildings.")
             return None
 
+        transformer = local_transformer(
+            CoordinateTransformer.from_source_to_output(
+                request_params.source_epsg, request_params.output_epsg, request_params.vertical_epsg
+            ),
+            request_params.origin_mode,
+            basepoint=request_params.basepoint_xyz,
+            basepoint_origin=basepoint_origin,
+            bbox_wgs84=request_params.bbox_as_wgs84_tuple,
+        )
+        buildings = _transform_typed_buildings(buildings, transformer)
         kind_to_ifc = mapping_registry(mapping_extra)
 
         try:
             _t0 = time.perf_counter()
             model_builder = init_ifc_project(
                 request_params=request_params,
-                coordinate_system=coordinate_system,
-                coordinate_operation=coordinate_operation,
                 building_name="",
+                **georeference_options(transformer, coordinate_operation),
             )
             model = model_builder.model
             site = model_builder.site
@@ -259,7 +308,13 @@ class CityGenericEntityApp:
                 phase_timings["prepare_elements_s"] = time.perf_counter() - _t0
 
             _t0 = time.perf_counter()
-            BIMFactoryElement.build_in(model, site, prepared, on_progress=on_progress)
+            BIMFactoryElement.build_in(
+                model,
+                site,
+                prepared,
+                on_progress=on_progress,
+                placement_rel_to_container=request_params.origin_mode == "site",
+            )
             if phase_timings is not None:
                 phase_timings["build_in_s"] = time.perf_counter() - _t0
 
@@ -268,9 +323,11 @@ class CityGenericEntityApp:
                 site=site,
                 basepoint=request_params.basepoint_xyz,
                 basepoint_origin=basepoint_origin,
-                bbox_wgs84=request_params.bbox_as_wgs84_tuple,
+                bbox_wgs84=request_params.bbox_as_wgs84_tuple if transformer is not None else None,
                 size=basepoint_size,
+                transformer=transformer,
             )
+            georeference_site(model, site, transformer)
 
             if export_quantity_sets:
                 _t0 = time.perf_counter()
@@ -306,7 +363,6 @@ class CityGenericEntityApp:
         profile: CitygmlProfile = "1.0",
         output_path: Optional[Union[str, Path]] = None,
         output_name: str = _DEFAULT_OUTPUT_NAME,
-        coordinate_system: Optional[CoordinateSystem] = None,
         coordinate_operation: Optional[CoordinateOperation] = None,
         color: RgbTuple = _DEFAULT_RGB,
         cad_layer: str = _DEFAULT_LAYER,
@@ -321,6 +377,14 @@ class CityGenericEntityApp:
         export_quantity_sets: bool = False,
         include_volume_in_quantity_sets: bool = False,
     ) -> Optional[Path]:
+        """One-shot: parse CityGML tiles, then build the IFC.
+
+        As :meth:`CityGenericApp.from_gml_files`: the WGS84 bbox crops the
+        tiles in ``request_params.source_epsg``, and an empty ``source_epsg`` /
+        ``vertical_epsg`` is taken from the ``srsName`` of local tiles (see
+        :func:`with_tile_crs`).
+        """
+        request_params = with_tile_crs(request_params, [resolve_file_path(f, folder_path) for f in gml_files])
         typed = parse_typed_gml_files(
             gml_files,
             folder_path=folder_path,
@@ -328,13 +392,13 @@ class CityGenericEntityApp:
             building_id_filter=building_id_filter,
             profile=profile,
             log_boundary_kinds=log_boundary_kinds,
+            source_epsg=request_params.source_epsg,
         )
         return cls.build_ifc(
             typed,
             request_params=request_params,
             output_path=output_path,
             output_name=output_name,
-            coordinate_system=coordinate_system,
             coordinate_operation=coordinate_operation,
             color=color,
             cad_layer=cad_layer,
