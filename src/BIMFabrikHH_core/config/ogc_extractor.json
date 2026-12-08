@@ -9,11 +9,14 @@
   "_container_ids_description": "Container IDs to match against RequestParams.containers[].containerId",
   "PROJECT_INFO_CONTAINER_ID": "Projektinformationen",
   "LEVEL_OF_GEOMETRY_CONTAINER_ID": "level_of_geometry",
+  "ORIGIN_MODE_CONTAINER_ID": "origin_mode",
   "_pset_prefix_description": "Prefix for extract_psets_basepoint() to find property set containers",
   "PSET_CONTAINER_PREFIX": "Pset_",
   "_component_keys_description": "Component titles/keys to match in container.components",
   "PROJECT_NAME_TITLE": "IfcProject",
   "SITE_NAME_TITLE": "IfcSite",
   "BUILDING_NAME_TITLE": "IfcBuilding",
-  "LEVEL_OF_GEOMETRY_COMPONENT_KEY": "level_of_geom"
+  "LEVEL_OF_GEOMETRY_COMPONENT_KEY": "level_of_geom",
+  "_origin_mode_description": "extract_origin_mode() maps the slider value 1 / 2 / 3 to absolute / map_conversion / site",
+  "ORIGIN_MODE_COMPONENT_KEY": "origin_mode"
 } 

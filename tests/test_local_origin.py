@@ -22,12 +22,12 @@ from BIMFabrikHH_core.core.geometry import basepoint_xyz, local_transformer
 from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer, local_height
 from BIMFabrikHH_core.core.model_creator import georeference_options
 from BIMFabrikHH_core.core.model_creator.project_init import _compound_angle
-from BIMFabrikHH_core.core.ogc_extractor import PolygonRings
+from BIMFabrikHH_core.core.ogc_extractor import PolygonRings, extract_origin_mode
 from BIMFabrikHH_core.data_models import TreeRecord
 from BIMFabrikHH_core.data_models.boreholes import BoreholeLayer, BoreholeRecord
 from BIMFabrikHH_core.data_models.flurstuecke import FlurstueckRecord
 from BIMFabrikHH_core.data_models.params_basepoint import BasepointParams
-from BIMFabrikHH_core.data_models.params_tree import RequestParams
+from BIMFabrikHH_core.data_models.params_tree import Container, RequestParams
 from BIMFabrikHH_core.data_models.pydantic_georeferencing import CoordinateOperation
 from BIMFabrikHH_core.data_models.pydantic_psets_city_model import (
     Building,
@@ -181,6 +181,25 @@ def test_local_transformer_per_origin_mode() -> None:
     assert site.coordinate_operation is None
     with pytest.raises(ValueError, match="origin_mode"):
         local_transformer(transformer, "local", basepoint=NULLPUNKT_25832)
+
+
+def test_extract_origin_mode_from_the_slider() -> None:
+    def slider(value: object) -> list:
+        return [
+            Container(containerId="origin_mode", components={"origin_mode": {"title": "Koordinaten", "value": value}})
+        ]
+
+    assert [extract_origin_mode(slider(value)) for value in (1, 2, 3, "2")] == [
+        "absolute",
+        "map_conversion",
+        "site",
+        "map_conversion",
+    ]
+    assert extract_origin_mode([]) == "absolute"
+    assert extract_origin_mode(None, default="site") == "site"
+    assert extract_origin_mode(slider(None), default="site") == "site"
+    with pytest.raises(ValueError, match="slider"):
+        extract_origin_mode(slider(4))
 
 
 def test_local_transformer_needs_a_crs_and_a_nullpunkt() -> None:

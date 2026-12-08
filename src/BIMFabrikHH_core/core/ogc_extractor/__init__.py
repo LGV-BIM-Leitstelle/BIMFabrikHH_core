@@ -24,7 +24,12 @@ from .geojson import (
     parse_feature_polygon_exterior_rings,
     positions_to_xy_ring,
 )
-from .ogc_values_extractor import extract_level_of_geometry, extract_project_info, extract_psets_basepoint
+from .ogc_values_extractor import (
+    extract_level_of_geometry,
+    extract_origin_mode,
+    extract_project_info,
+    extract_psets_basepoint,
+)
 from .rings import strip_closing_duplicate_xy, transform_polygon_rings, transform_ring_xy, transform_line_xy
 
 __all__ = [
@@ -32,6 +37,7 @@ __all__ = [
     "ogc_extractor_settings",
     "extract_project_info",
     "extract_level_of_geometry",
+    "extract_origin_mode",
     "extract_psets_basepoint",
     "ensure_feature_collection",
     "feature_identifier",

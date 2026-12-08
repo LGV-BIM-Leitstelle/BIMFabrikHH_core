@@ -35,6 +35,7 @@ from BIMFabrikHH_core.core.model_creator.ifc_snippets import IfcSnippets
 from BIMFabrikHH_core.core.ogc_extractor import (
     ensure_feature_collection,
     extract_level_of_geometry,
+    extract_origin_mode,
     extract_project_info,
     extract_psets_basepoint,
     feature_identifier,
@@ -65,6 +66,7 @@ __all__ = [
     # OGC extractor
     "extract_project_info",
     "extract_level_of_geometry",
+    "extract_origin_mode",
     "extract_psets_basepoint",
     # OGC extractor (GeoJSON + request metadata)
     "ensure_feature_collection",

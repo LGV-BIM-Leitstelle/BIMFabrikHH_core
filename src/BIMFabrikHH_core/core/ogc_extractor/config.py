@@ -43,6 +43,7 @@ class OGCExtractorSettings(BaseSettings):
     # Container IDs
     PROJECT_INFO_CONTAINER_ID: str
     LEVEL_OF_GEOMETRY_CONTAINER_ID: str
+    ORIGIN_MODE_CONTAINER_ID: str
     PSET_CONTAINER_PREFIX: str
 
     # Component titles for project information
@@ -52,6 +53,7 @@ class OGCExtractorSettings(BaseSettings):
 
     # Component keys
     LEVEL_OF_GEOMETRY_COMPONENT_KEY: str
+    ORIGIN_MODE_COMPONENT_KEY: str
 
     model_config = {"env_file_encoding": "utf-8"}
 
