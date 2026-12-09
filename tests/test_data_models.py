@@ -321,6 +321,33 @@ class TestPsetHyperlink:
         assert pset.hyperlink_001_bemerkung == "Eigener Text"
         assert pset.model_dump(by_alias=True)["_Hyperlink_001_Bemerkung"] == "Eigener Text"
 
+    def test_accepts_unlimited_counting_up_hyperlinks(self):
+        pset = Pset_Hyperlink(
+            hyperlink_002="https://example.test",
+            hyperlink_002_bemerkung="Example",
+            hyperlink_137="https://example.test/137",
+        )
+
+        dumped = pset.model_dump(by_alias=True)
+        assert dumped["_Hyperlink_002"] == "https://example.test"
+        assert dumped["_Hyperlink_002_Bemerkung"] == "Example"
+        assert dumped["_Hyperlink_137"] == "https://example.test/137"
+
+    def test_accepts_ifc_aliases_for_dynamic_hyperlinks(self):
+        pset = Pset_Hyperlink(
+            **{
+                "_Hyperlink_003": "https://third.test",
+                "_Hyperlink_003_bemerkung": "Third link",
+            }
+        )
+
+        assert pset.hyperlink_003 == "https://third.test"
+        assert pset.hyperlink_003_bemerkung == "Third link"
+
+    def test_rejects_unnumbered_extra_fields(self):
+        with pytest.raises(ValidationError, match="Invalid Pset_Hyperlink extra fields"):
+            Pset_Hyperlink(unexpected="value")
+
 
 NULLPUNKT_FIXED_PSETS = {
     "Pset_Objektinformation": {

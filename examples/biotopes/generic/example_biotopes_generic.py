@@ -31,6 +31,8 @@ import time
 from itertools import product
 from pathlib import Path
 
+from ifcopenshell.ifcopenshell_wrapper import collection
+
 from BIMFabrikHH_core import BoundingBoxParams, Component, Container, RequestParams
 from BIMFabrikHH_core.apps.biotopes.generic import BiotopesGenericApp, load_biotope_records
 from BIMFabrikHH_core.config import get_logger, setup_logging
@@ -56,6 +58,13 @@ EXAMPLES = [
 ]
 
 
+def url_for_fixture(fixture_name: str) -> str:
+    """Return the OGC API Feature URL that would have been used to fetch the given fixture."""
+
+    collection_name = fixture_name.removeprefix("response_OGC_").removesuffix(".json")
+    return f"https://api.hamburg.de/datasets/v1/biotopkataster/collections/{collection_name}/items?f=html"
+
+
 def main() -> None:
     examples_dir = Path(__file__).resolve().parent
 
@@ -70,7 +79,9 @@ def main() -> None:
             )
             sys.exit(1)
 
-        fixture_records = load_biotope_records(input_file, is_protected=is_protected)
+        fixture_records = load_biotope_records(
+            input_file, is_protected=is_protected, url_source=url_for_fixture(fixture_name)
+        )
 
         if not fixture_records:
             logger.error(

@@ -91,6 +91,10 @@ class BiotopeRecord(BaseModel):
 
     shape_type: BiotopeShape = Field(description="Indicates whether the biotope geometry is a polygon, line or point.")
 
+    url_source: Optional[str] = Field(
+        description="URL of the OGC API Feature request that returned this biotope record, if known."
+    )
+
     polygons: MultiPolygon | None = Field(
         default=None,
         description="Multipolygon geometry: Exterior ring and holes per MultiPolygon part; (easting, northing) if EPSG:25832 else (lon, lat)",
@@ -353,22 +357,35 @@ def map_biotope_type_bkompv_codes(biotope_code: str, biotope_mapping: Optional[D
     return mapping.get(text, "")
 
 
-def build_biotope_hyperlink(url: str, id_biotop: int) -> Pset_Hyperlink:
-    """Build the link to a biotope's Biotopkataster Erhebungsbogen.
+def build_biotope_hyperlink(url_source: str, url_erhebungsbogen: str, id_biotop: int) -> Pset_Hyperlink:
+    """Build the link to a biotope's Biotopkataster source data and Erhebungsbogen.
 
     Args:
-        url: "biotopbogen" link from the biotope dataset
+        url_source: Biotope collection OGC API link
+        url_erhebungsbogen: Link to the biotope's Erhebungsbogen
         id_biotop: Unique database id of the biotope
 
 
     Returns:
         ``Pset_Hyperlink`` with the URL and a German remark.
     """
-    if url:
-        bemerkung = f"Biotop-Erhebungsbogen (PDF) für Biotop {id_biotop}."
+
+    if url_source:
+        url_source_biotope = f"{url_source}&id_biotop={id_biotop}"
+        bemerkung_source = f"Biotopkataster Hamburg: Biotop {id_biotop} in der OGC API."
     else:
-        bemerkung = f"Kein Erhebungsbogen verfügbar für Biotop {id_biotop}."
-    return Pset_Hyperlink(hyperlink_001=url, hyperlink_001_bemerkung=bemerkung)
+        bemerkung_source = f"Kein Link zu den Biotopkataster-Daten verfügbar für Biotop {id_biotop}."
+
+    if url_erhebungsbogen:
+        bemerkung_erhebungsbogen = f"Biotop-Erhebungsbogen (PDF) für Biotop {id_biotop}."
+    else:
+        bemerkung_erhebungsbogen = f"Kein Erhebungsbogen verfügbar für Biotop {id_biotop}."
+    return Pset_Hyperlink(
+        hyperlink_001=url_source_biotope,
+        hyperlink_001_bemerkung=bemerkung_source,
+        hyperlink_002=url_erhebungsbogen,
+        hyperlink_002_bemerkung=bemerkung_erhebungsbogen,
+    )
 
 
 def _combine_haupt_and_neben_biotopes(haupt: str, neben: List[str]) -> str:
@@ -488,7 +505,9 @@ def _record_with_psets_from_payload(payload: Dict[str, Any], biotope_name_mappin
 
     pset_objektinfo.bemerkung = "; ".join(str(b) for b in bemerkung_list if b) if bemerkung_list else UNDEFINED
 
-    pset_hyperlink = build_biotope_hyperlink(url=record.biotopbogen, id_biotop=record.id_biotop)
+    pset_hyperlink = build_biotope_hyperlink(
+        url_source=record.url_source, url_erhebungsbogen=record.biotopbogen, id_biotop=record.id_biotop
+    )
 
     return record.model_copy(
         update={
@@ -504,6 +523,7 @@ def records_from_geojson_feature_collection(
     data: Dict[str, Any],
     *,
     is_protected: Optional[bool],
+    url_source: Optional[str] = None,
 ) -> List[BiotopeRecord]:
     """Parse a GeoJSON FeatureCollection into :class:`BiotopeRecord` list.
 
@@ -513,6 +533,7 @@ def records_from_geojson_feature_collection(
         data: GeoJSON FeatureCollection object.
         is_protected: Set True/False if all biotopes are protected/unprotected, None to derive it per biotope
             from a non-empty ``paragraf``.
+        url_source: Optional URL of the OGC API request that returned this biotope record, if known.
     """
     ensure_feature_collection(data)
     biotope_types = load_biotope_hh_descriptions_mapping()
@@ -551,12 +572,15 @@ def records_from_geojson_feature_collection(
             "point": point,
             "is_protected": is_protected if is_protected is not None else bool(props_raw.get("paragraf")),
             "shape_type": shape_type,
+            "url_source": url_source,
         }
         out.append(_record_with_psets_from_payload(payload, biotope_name_mapping=biotope_types))
     return out
 
 
-def load_biotope_records(path: Union[str, Path], *, is_protected: Optional[bool]) -> List[BiotopeRecord]:
+def load_biotope_records(
+    path: Union[str, Path], *, is_protected: Optional[bool], url_source: Optional[str] = None
+) -> List[BiotopeRecord]:
     """Load and parse a ``.json`` FeatureCollection from disk.
 
     Args:
@@ -569,7 +593,7 @@ def load_biotope_records(path: Union[str, Path], *, is_protected: Optional[bool]
         data = json.load(f)
     if not isinstance(data, dict):
         raise ValueError("JSON root must be an object")
-    return records_from_geojson_feature_collection(data, is_protected=is_protected)
+    return records_from_geojson_feature_collection(data, is_protected=is_protected, url_source=url_source)
 
 
 __all__ = [
