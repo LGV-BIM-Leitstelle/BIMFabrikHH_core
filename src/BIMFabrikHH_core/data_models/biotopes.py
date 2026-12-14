@@ -388,18 +388,6 @@ def build_biotope_hyperlink(url_source: str, url_erhebungsbogen: str, id_biotop:
     )
 
 
-def _combine_haupt_and_neben_biotopes(haupt: str, neben: List[str]) -> str:
-    """Build a combined string of primary and secondary biotopes in the format ``Hauptbiotop (Nebenbiotop1; Nebenbiotop2; ...)``."""
-    if not haupt:
-        return ""
-    if not any(neben):
-        return str(haupt)
-    else:
-        neben_unique = list(dict.fromkeys(neben))
-        neben_str = "; ".join(map(str, neben_unique))
-        return f"{str(haupt)} ({neben_str})"
-
-
 def _record_with_psets_from_payload(payload: Dict[str, Any], biotope_name_mapping: Dict[str, str]) -> BiotopeRecord:
     record = BiotopeRecord.model_validate(payload)
     from BIMFabrikHH_core.data_models.pydantic_psets_biotopes import Pset_Objektinformation_Biotop
@@ -408,40 +396,12 @@ def _record_with_psets_from_payload(payload: Dict[str, Any], biotope_name_mappin
 
     hauptbiotoptyp_land_code = record.hauptbiotoptyp
     hauptbiotoptyp_land_name = map_biotope_type_hh_descriptions(hauptbiotoptyp_land_code, biotope_name_mapping)
-    nebenbiotoptyp_land_codes: List[str] = [
-        nebenbiotoptyp.strip() for nebenbiotoptyp in record.nebenbiotoptypen.split(",") if nebenbiotoptyp.strip()
-    ]
-    # nebenbiotoptyp_land_names: List[str] = [
-    #     map_biotope_type_hh_descriptions(nebenbiotoptyp_code, biotope_name_mapping)
-    #     for nebenbiotoptyp_code in nebenbiotoptyp_land_codes
-    # ]
-
-    # biotoptyp_land_code_combined = _combine_haupt_and_neben_biotopes(
-    #     hauptbiotoptyp_land_code, nebenbiotoptyp_land_codes
-    # )
-    # biotoptyp_land_name_combined = _combine_haupt_and_neben_biotopes(
-    #     hauptbiotoptyp_land_name, nebenbiotoptyp_land_names
-    # )
 
     hauptbiotoptyp_bkompv_code = map_biotope_type_bkompv_codes(hauptbiotoptyp_land_code)
     hauptbiotoptyp_bkompv_name = map_biotope_type_bkompv_descriptions(hauptbiotoptyp_bkompv_code)
-    nebenbiotoptyp_bkompv_codes: List[str] = [
-        map_biotope_type_bkompv_codes(land_code) for land_code in nebenbiotoptyp_land_codes
-    ]
-    # nebenbiotoptyp_bkompv_names: List[str] = [
-    #     map_biotope_type_bkompv_descriptions(bkompv_code) for bkompv_code in nebenbiotoptyp_bkompv_codes
-    # ]
-
-    # biotoptyp_bkompv_code_combined = _combine_haupt_and_neben_biotopes(
-    #     hauptbiotoptyp_bkompv_code, nebenbiotoptyp_bkompv_codes
-    # )
-    # biotoptyp_bkompv_name_combined = _combine_haupt_and_neben_biotopes(
-    #     hauptbiotoptyp_bkompv_name, nebenbiotoptyp_bkompv_names
-    # )
 
     # If the biotope is not protected, any value in ``schutzstatus_teilweise`` is ignored.
     # If it is protected, the existance/value of ``schutzstatus_teilweise`` is used to determine whether the biotope is partially or fully protected.
-
     schutzgrad = (
         "nicht geschützt"
         if not record.is_protected

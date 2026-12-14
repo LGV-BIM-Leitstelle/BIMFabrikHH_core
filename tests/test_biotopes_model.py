@@ -5,7 +5,6 @@ from BIMFabrikHH_core.core.ogc_extractor.geojson import PolygonRings
 from BIMFabrikHH_core.data_models.biotopes import (
     BiotopeRecord,
     BiotopeShape,
-    _combine_haupt_and_neben_biotopes,
     _record_with_psets_from_payload,
     build_biotope_hyperlink,
     collect_biotope_psets,
@@ -306,32 +305,21 @@ def test_groesse_ha_only_for_area_biotopes(biotope_record: BiotopeRecord, shape)
 
 
 @pytest.mark.unit
-def test_combine_haupt_and_neben_biotopes():
-    assert _combine_haupt_and_neben_biotopes("NRT", ["NRT", "WRT", "WRT"]) == "NRT (NRT; WRT)"
-
-
-@pytest.mark.unit
-def test_combine_biotopes_without_secondary_types():
-    assert _combine_haupt_and_neben_biotopes("NRT", []) == "NRT"
-
-
-@pytest.mark.unit
-def test_combine_biotopes_without_primary_type():
-    assert _combine_haupt_and_neben_biotopes("", ["NRT"]) == ""
-
-
-@pytest.mark.unit
 @pytest.mark.parametrize(
-    ("nebenbiotoptypen", "expected_code", "expected_name"),
+    ("hauptbiotoptyp", "nebenbiotoptypen", "expected_code", "expected_name"),
     [
-        ("", "NRT", "Schilf-Röhricht der Tide-Elbe"),
-        ("SEN, ", "NRT (SEN)", "Schilf-Röhricht der Tide-Elbe (Natürliches, nährstoffreiches Stillgewässer)"),
+        ("NRT", "", "NRT", "Schilf-Röhricht der Tide-Elbe"),
+        ("NRT", "SEN, ", "NRT", "Schilf-Röhricht der Tide-Elbe"),
     ],
 )
-def test_empty_nebenbiotoptyp_codes_are_dropped(
-    biotope_record: BiotopeRecord, nebenbiotoptypen, expected_code, expected_name
+def test_nebenbiotoptyp_codes_are_ignored(
+    biotope_record: BiotopeRecord, hauptbiotoptyp, nebenbiotoptypen, expected_code, expected_name
 ):
-    payload = {**biotope_record.model_dump(exclude={"psets"}), "nebenbiotoptypen": nebenbiotoptypen}
+    payload = {
+        **biotope_record.model_dump(exclude={"psets"}),
+        "hauptbiotoptyp": hauptbiotoptyp,
+        "nebenbiotoptypen": nebenbiotoptypen,
+    }
     pset = _record_with_psets_from_payload(payload, load_biotope_hh_descriptions_mapping()).psets[
         Pset_Objektinformation_Biotop.pset_name
     ]
