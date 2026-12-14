@@ -91,8 +91,8 @@ class BiotopeRecord(BaseModel):
 
     shape_type: BiotopeShape = Field(description="Indicates whether the biotope geometry is a polygon, line or point.")
 
-    url_source: Optional[str] = Field(
-        description="URL of the OGC API Feature request that returned this biotope record, if known."
+    url_source: str = Field(
+        default="", description="URL of the OGC API Feature request that returned this biotope record, if known."
     )
 
     polygons: MultiPolygon | None = Field(
@@ -182,7 +182,7 @@ class BiotopeRecord(BaseModel):
 
     psets: Dict[str, BaseModel] = Field(default_factory=dict)
 
-    @field_validator("flaeche_oder_laenge", mode="before")
+    @field_validator("flaeche_oder_laenge", "breite_lineares_objekt", mode="before")
     @classmethod
     def _parse_german_thousands(cls, value: Any) -> Any:
         """The API sends whole numbers as text with ``.`` as thousands separator (``"97.505"`` is 97505 m²)."""
@@ -357,13 +357,13 @@ def map_biotope_type_bkompv_codes(biotope_code: str, biotope_mapping: Optional[D
     return mapping.get(text, "")
 
 
-def build_biotope_hyperlink(url_source: str, url_erhebungsbogen: str, id_biotop: int) -> Pset_Hyperlink:
+def build_biotope_hyperlink(*, id_biotop: int, url_source: str = "", url_erhebungsbogen: str = "") -> Pset_Hyperlink:
     """Build the link to a biotope's Biotopkataster source data and Erhebungsbogen.
 
     Args:
+        id_biotop: Unique database id of the biotope
         url_source: Biotope collection OGC API link
         url_erhebungsbogen: Link to the biotope's Erhebungsbogen
-        id_biotop: Unique database id of the biotope
 
 
     Returns:
@@ -374,6 +374,7 @@ def build_biotope_hyperlink(url_source: str, url_erhebungsbogen: str, id_biotop:
         url_source_biotope = f"{url_source}&id_biotop={id_biotop}"
         bemerkung_source = f"Biotopkataster Hamburg: Biotop {id_biotop} in der OGC API."
     else:
+        url_source_biotope = ""
         bemerkung_source = f"Kein Link zu den Biotopkataster-Daten verfügbar für Biotop {id_biotop}."
 
     if url_erhebungsbogen:
@@ -466,7 +467,9 @@ def _record_with_psets_from_payload(payload: Dict[str, Any], biotope_name_mappin
     pset_objektinfo.bemerkung = "; ".join(str(b) for b in bemerkung_list if b) if bemerkung_list else UNDEFINED
 
     pset_hyperlink = build_biotope_hyperlink(
-        url_source=record.url_source, url_erhebungsbogen=record.biotopbogen, id_biotop=record.id_biotop
+        id_biotop=record.id_biotop,
+        url_source=record.url_source,
+        url_erhebungsbogen=record.biotopbogen,
     )
 
     return record.model_copy(
@@ -483,7 +486,7 @@ def records_from_geojson_feature_collection(
     data: Dict[str, Any],
     *,
     is_protected: Optional[bool],
-    url_source: Optional[str] = None,
+    url_source: str = "",
 ) -> List[BiotopeRecord]:
     """Parse a GeoJSON FeatureCollection into :class:`BiotopeRecord` list.
 

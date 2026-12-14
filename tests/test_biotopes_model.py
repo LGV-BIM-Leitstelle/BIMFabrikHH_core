@@ -21,6 +21,7 @@ def biotope_record():
     return BiotopeRecord(
         feature_id=123,
         shape_type=BiotopeShape.AREA,
+        url_source="https://api.hamburg.de/example/biotope/123",
         polygons=[PolygonRings(exterior=[(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)], holes=[])],
         lines=None,
         point=None,
@@ -36,6 +37,26 @@ def biotope_record():
     )
 
 
+def _feature_collection(geometry, **properties):
+    feature = {
+        "type": "Feature",
+        "id": 7,
+        "geometry": geometry,
+        "properties": {"objectid": 1, "id_biotop": 1001, "dk5": 1234, "biotop_nr": 5, **properties},
+    }
+    return {"type": "FeatureCollection", "features": [feature]}
+
+
+_POINT = {"type": "Point", "coordinates": [565000.0, 5935000.0]}
+
+
+def _objektinfo_pset(record: BiotopeRecord, **changes):
+    payload = {**record.model_dump(exclude={"psets"}), **changes}
+    return _record_with_psets_from_payload(payload, biotope_name_mapping={}).psets[
+        Pset_Objektinformation_Biotop.pset_name
+    ]
+
+
 @pytest.mark.unit
 def test_biotope_record_creation(biotope_record: BiotopeRecord):
     assert biotope_record.feature_id == 123
@@ -47,10 +68,10 @@ def test_biotope_record_creation(biotope_record: BiotopeRecord):
 def test_biotope_record_requires_feature_id():
     with pytest.raises(ValidationError):
         BiotopeRecord(
-            shape_type=BiotopeShape.AREA,
-            polygons=[],
+            shape_type=BiotopeShape.POINT,
+            polygons=None,
             lines=None,
-            point=None,
+            point=[123.45, 67.89],
             objectid=1,
             id_biotop=1001,
             dk5=1234,
@@ -68,6 +89,81 @@ def test_biotope_record_requires_shape_type():
             feature_id=123,
             polygons=[],
             objectid=1,
+            id_biotop=1001,
+            dk5=1234,
+            biotop_nr=5,
+            is_protected=True,
+        )
+
+
+def test_biotope_record_requires_id_biotop():
+    with pytest.raises(ValidationError):
+        BiotopeRecord(
+            feature_id=123,
+            shape_type=BiotopeShape.POINT,
+            polygons=None,
+            lines=None,
+            point=[123.45, 67.89],
+            objectid=1,
+            dk5=1234,
+            biotop_nr=5,
+            is_protected=True,
+        )
+
+
+def test_biotope_record_requires_is_protected():
+    with pytest.raises(ValidationError):
+        BiotopeRecord(
+            feature_id=123,
+            shape_type=BiotopeShape.POINT,
+            polygons=None,
+            lines=None,
+            point=[123.45, 67.89],
+            objectid=1,
+            id_biotop=1001,
+            dk5=1234,
+            biotop_nr=5,
+        )
+
+
+def test_biotope_record_requires_biotop_nr():
+    with pytest.raises(ValidationError):
+        BiotopeRecord(
+            feature_id=123,
+            shape_type=BiotopeShape.POINT,
+            polygons=None,
+            lines=None,
+            point=[123.45, 67.89],
+            objectid=1,
+            id_biotop=1001,
+            dk5=1234,
+            is_protected=True,
+        )
+
+
+def test_biotope_record_requires_dk5():
+    with pytest.raises(ValidationError):
+        BiotopeRecord(
+            feature_id=123,
+            shape_type=BiotopeShape.POINT,
+            polygons=None,
+            lines=None,
+            point=[123.45, 67.89],
+            objectid=1,
+            id_biotop=1001,
+            biotop_nr=5,
+            is_protected=True,
+        )
+
+
+def test_biotope_record_requires_objectid():
+    with pytest.raises(ValidationError):
+        BiotopeRecord(
+            feature_id=123,
+            shape_type=BiotopeShape.POINT,
+            polygons=None,
+            lines=None,
+            point=[123.45, 67.89],
             id_biotop=1001,
             dk5=1234,
             biotop_nr=5,
@@ -95,19 +191,6 @@ def test_point_must_be_two_coordinates(biotope_record: BiotopeRecord, point):
 
     with pytest.raises(ValidationError):
         BiotopeRecord.model_validate(payload)
-
-
-def _feature_collection(geometry, **properties):
-    feature = {
-        "type": "Feature",
-        "id": 7,
-        "geometry": geometry,
-        "properties": {"objectid": 1, "id_biotop": 1001, "dk5": 1234, "biotop_nr": 5, **properties},
-    }
-    return {"type": "FeatureCollection", "features": [feature]}
-
-
-_POINT = {"type": "Point", "coordinates": [565000.0, 5935000.0]}
 
 
 @pytest.mark.unit
@@ -234,13 +317,6 @@ def test_collect_biotope_psets_skips_invalid_values(biotope_record: BiotopeRecor
     assert isinstance(result[0], DummyPset)
 
 
-def _objektinfo_pset(record: BiotopeRecord, **changes):
-    payload = {**record.model_dump(exclude={"psets"}), **changes}
-    return _record_with_psets_from_payload(payload, biotope_name_mapping={}).psets[
-        Pset_Objektinformation_Biotop.pset_name
-    ]
-
-
 @pytest.mark.unit
 @pytest.mark.parametrize(
     ("is_protected", "schutzstatus_teilweise", "expected"),
@@ -250,10 +326,10 @@ def _objektinfo_pset(record: BiotopeRecord, **changes):
         (True, None, "vollständig geschützt"),
     ],
 )
-def test_protection_status_landesrecht(biotope_record: BiotopeRecord, is_protected, schutzstatus_teilweise, expected):
+def test_protection_status(biotope_record: BiotopeRecord, is_protected, schutzstatus_teilweise, expected):
     pset = _objektinfo_pset(biotope_record, is_protected=is_protected, schutzstatus_teilweise=schutzstatus_teilweise)
 
-    assert pset.ist_gesetzl_gesch_biotop_landesrecht == expected
+    assert pset.schutzgrad == expected
 
 
 @pytest.mark.unit
@@ -336,40 +412,52 @@ def test_hh_descriptions_have_no_empty_code():
 @pytest.mark.unit
 def test_build_biotope_hyperlink():
     result = build_biotope_hyperlink(
-        "https://example.com/biotope/1001",
-        1001,
+        id_biotop=1001,
+        url_source="https://api.hamburg.de/biotope/items?f=html",
+        url_erhebungsbogen="https://example.com/biotope/1001",
     )
-    assert result.hyperlink_001 == "https://example.com/biotope/1001"
+
+    assert result.hyperlink_001 == "https://api.hamburg.de/biotope/items?f=html&id_biotop=1001"
     assert "1001" in result.hyperlink_001_bemerkung
+    assert result.hyperlink_002 == "https://example.com/biotope/1001"
+    assert "1001" in result.hyperlink_002_bemerkung
 
 
 @pytest.mark.unit
 def test_build_biotope_hyperlink_without_url():
-    result = build_biotope_hyperlink("", 1001)
+    result = build_biotope_hyperlink(id_biotop=1001, url_source="", url_erhebungsbogen="")
 
     assert result.hyperlink_001 == ""
-    assert "Kein Erhebungsbogen verfügbar" in result.hyperlink_001_bemerkung
+    assert "Kein Link zu den Biotopkataster-Daten verfügbar" in result.hyperlink_001_bemerkung
+    assert result.hyperlink_002 == ""
+    assert "Kein Erhebungsbogen verfügbar" in result.hyperlink_002_bemerkung
 
 
 @pytest.mark.unit
-def test_map_hh_biotope_description():
+def test_map_hh_biotope_description_new_dictionary():
     result = map_biotope_type_hh_descriptions(
-        "NRT",
-        {"NRT": "Schilf-Röhricht"},
+        "XYZ",
+        {"XYZ": "Beschreibung für neuen Code XYZ"},
     )
 
-    assert result == "Schilf-Röhricht"
+    assert result == "Beschreibung für neuen Code XYZ"
+
+
+@pytest.mark.unit
+def test_map_hh_biotope_description_load_dictionary():
+    result = map_biotope_type_hh_descriptions("LOA")
+
+    assert result == "Obstbaumplantage"
 
 
 @pytest.mark.unit
 def test_map_biotope_description_unknown_code():
-    assert (
-        map_biotope_type_hh_descriptions(
-            "UNKNOWN",
-            {"NRT": "Schilf-Röhricht"},
-        )
-        == ""
-    )
+    assert map_biotope_type_hh_descriptions("UNKNOWN") == ""
+
+
+@pytest.mark.unit
+def test_map_biotope_description_empty_code():
+    assert map_biotope_type_hh_descriptions("") == ""
 
 
 @pytest.mark.unit
@@ -379,7 +467,7 @@ def test_map_hh_biotope_description_trims_code(code, expected):
 
 
 @pytest.mark.unit
-def test_map_bkompv_code():
+def test_map_bkompv_code_new_dictionary():
     assert (
         map_biotope_type_bkompv_codes(
             "NRT",
@@ -387,3 +475,8 @@ def test_map_bkompv_code():
         )
         == "38.02.01"
     )
+
+
+@pytest.mark.unit
+def test_map_bkompv_code_load_dictionary():
+    assert map_biotope_type_bkompv_codes("NRT") == "38.02.01"

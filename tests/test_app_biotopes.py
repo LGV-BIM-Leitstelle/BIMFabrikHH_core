@@ -17,6 +17,7 @@ def biotope_record():
     return BiotopeRecord(
         feature_id=123,
         shape_type=BiotopeShape.AREA,
+        url_source="https://api.hamburg.de/example/biotope/123",
         polygons=[PolygonRings(exterior=[(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)], holes=[])],
         lines=None,
         point=None,
@@ -94,9 +95,17 @@ def test_line_element_creation(element_options):
     ],
 )
 def test_line_thickness(width, expected, biotope_record):
-    biotope_record.breite_lineares_objekt = width
+    record = biotope_record.model_copy(update={"breite_lineares_objekt": width})
 
-    assert _get_line_thickness(biotope_record) == expected
+    assert _get_line_thickness(record) == expected
+
+
+@pytest.mark.parametrize("width", [0.0, -1.0])
+def test_line_thickness_warns_for_non_positive_width(width, biotope_record, caplog):
+    record = biotope_record.model_copy(update={"breite_lineares_objekt": width})
+
+    assert _get_line_thickness(record) == 2.0
+    assert "using 2.0 m instead" in caplog.text
 
 
 def test_line_element_offset_is_half_the_thickness(element_options):
@@ -183,8 +192,9 @@ def test_element_creation_with_hyperlink(element_options):
     from BIMFabrikHH_core.data_models.biotopes import build_biotope_hyperlink
 
     hyperlink = build_biotope_hyperlink(
-        "https://example.com/1001",
-        1001,
+        id_biotop=1001,
+        url_source="https://api.hamburg.de/datasets/v1/biotopkataster/collections/flaechenhafte_biotope_geschuetzt/items?f=html",
+        url_erhebungsbogen="https://daten-hamburg.de/umwelt_klima/biotopkataster/erhebungsbogen_hh/123.PDF",
     )
 
     result = _polygon_biotope_element_from_record(
