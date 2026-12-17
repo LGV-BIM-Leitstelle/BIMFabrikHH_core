@@ -7,9 +7,9 @@ Loads the Hamburg OGC API FeatureCollections with **EPSG:25832**
 ``response_OGC_linienhafte_biotope_geschuetzt.json``,
 ``response_OGC_punkthafte_biotope_nicht_geschuetzt.json``,
 ``response_OGC_punkthafte_biotope_geschuetzt.json``
-(files have to be placed next to this script) and writes
-``example_biotopes_generic_combined_model_<epsg>_<mode>.ifc``per mode in ``ORIGIN_MODES``
- with biotopes as 30 m ``IfcBuildingElementProxy`` volumes standing on ``z = 0``.
+(files have to be placed next to this script) and writes one combined model
+``example_biotopes_generic_combined_model_<epsg>[_<mode>].ifc`` per code in ``OUTPUT_EPSGS`` and mode in
+``ORIGIN_MODES`` with biotopes as 30 m ``IfcBuildingElementProxy`` volumes standing on ``z = 0``.
 
 In the IFC results, area biotopes are represented as filled polygons,
 line biotopes have a thickness of record.breite_lineares_objekt (or 2 m if None)
@@ -31,15 +31,14 @@ import time
 from itertools import product
 from pathlib import Path
 
-from ifcopenshell.ifcopenshell_wrapper import collection
-
 from BIMFabrikHH_core import BoundingBoxParams, Component, Container, RequestParams
 from BIMFabrikHH_core.apps.biotopes.generic import BiotopesGenericApp, load_biotope_records
 from BIMFabrikHH_core.config import get_logger, setup_logging
 
 logger = get_logger()
 
-# Jenischpark (Hamburg Othmarschen), one of the few areas with all three biotope types, both protected and unprotected, in the same bounding box.
+# Jenischpark (Hamburg Othmarschen): one of the few areas with all three biotope types,
+# both protected and unprotected, in the same bounding box.
 _EXAMPLE_BBOX = BoundingBoxParams(min_x=9.8647, min_y=53.5460, max_x=9.8789, max_y=53.5550)
 
 # CRS of the fixture coordinates (``crs=`` of the OGC request).
