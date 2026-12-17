@@ -43,6 +43,7 @@ pytest = "*"
 pytest-mock = "*"
 pytest-cov = "*"
 ruff = "*"
+pre-commit = "*"
 ipykernel = "*"
 
 

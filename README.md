@@ -390,6 +390,9 @@ poetry run pytest
 # Install development dependencies
 poetry install --with dev
 
+# Run ruff on every commit (once per clone)
+poetry run pre-commit install
+
 # Format, sort imports and lint
 poetry run ruff format .
 poetry run ruff check --fix .
