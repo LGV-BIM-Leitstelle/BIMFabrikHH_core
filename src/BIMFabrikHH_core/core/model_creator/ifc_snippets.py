@@ -185,7 +185,7 @@ class IfcSnippets:
             # Apply style to each item in the representation
             if hasattr(representation, "Items") and representation.Items:
                 for item in representation.Items:
-                    styled_item = model.create_entity("IfcStyledItem", Item=item, Styles=[style_assignment])
+                    model.create_entity("IfcStyledItem", Item=item, Styles=[style_assignment])
 
         except Exception as e:
             logger.warning("Could not assign color '%s' to representation: %s", color_rgb, e)

@@ -199,7 +199,6 @@ __all__ = [
     "FaceQuantities",
     "Pset_BIMFabrikHH_Quantities",
     "compute_boundary_quantities",
-    "compute_building_quantities",
     "face_quantities_to_pset",
     "polygon_gross_area",
     "polygon_perimeter",
