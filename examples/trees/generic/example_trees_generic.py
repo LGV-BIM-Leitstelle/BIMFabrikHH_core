@@ -90,9 +90,7 @@ def build_example_tree_records() -> List[TreeRecord]:
             kronendurchmesser=kronendurchmesser,
             stammhoehe=measured_height,
         )
-        gesamthoehe_m, gesamthoehe_bemerkung = full_tree_height(
-            stammhoehe_m, kronendurchmesser, stammhoehe_bemerkung
-        )
+        gesamthoehe_m, gesamthoehe_bemerkung = full_tree_height(stammhoehe_m, kronendurchmesser, stammhoehe_bemerkung)
         baumnummer = f"{i:03d}"
         records.append(
             TreeRecord(

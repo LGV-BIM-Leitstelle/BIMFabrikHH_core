@@ -2,12 +2,11 @@
 
 from BIMFabrikHH_core.apps.city.generic_entity.app import CityGenericEntityApp
 from BIMFabrikHH_core.apps.city.generic_entity.models import (
-    BoundarySurfaceMapping,
-    BoundaryPolygon,
     DEFAULT_BOUNDARY_MAPPINGS,
+    BoundaryPolygon,
+    BoundarySurfaceMapping,
     mapping_registry,
 )
-from BIMFabrikHH_core.data_models.pydantic_psets_city_model import TypedCityBuilding
 from BIMFabrikHH_core.apps.city.generic_entity.parser import (
     CityGMLTypedSurfaceParser,
     extract_building_typed,
@@ -22,6 +21,7 @@ from BIMFabrikHH_core.apps.city.generic_entity.quantities import (
     polygon_perimeter,
     polygon_slope_deg,
 )
+from BIMFabrikHH_core.data_models.pydantic_psets_city_model import TypedCityBuilding
 
 __all__ = [
     "BoundaryPolygon",

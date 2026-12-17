@@ -19,7 +19,6 @@ from pathlib import Path
 
 from pyproj import Transformer
 
-from BIMFabrikHH_core.data_models.params_bbox import BoundingBoxParams
 from BIMFabrikHH_core.data_models.nutzung import (
     GUIDE_NUTZARTEN,
     NutzungRecord,
@@ -27,6 +26,7 @@ from BIMFabrikHH_core.data_models.nutzung import (
     load_nutzung_records,
     write_nutzung_geojson,
 )
+from BIMFabrikHH_core.data_models.params_bbox import BoundingBoxParams
 
 # WGS84 crop: Innenstadt / Binnenalster–Außenalster (same as terrain README OAF example).
 # Innenstadt / Alster, 950 m × 950 m (~0.90 km²) so the API 1 km² cap accepts it.

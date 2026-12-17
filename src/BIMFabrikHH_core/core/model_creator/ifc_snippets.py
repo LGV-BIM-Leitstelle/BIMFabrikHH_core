@@ -148,7 +148,6 @@ class IfcSnippets:
             transparency: Transparency value (0.0 = opaque, 1.0 = transparent).
         """
         try:
-
             if not (
                 isinstance(color_rgb, tuple)
                 and len(color_rgb) == 3
@@ -281,7 +280,6 @@ class IfcSnippets:
             transparency: Transparency for the layer style (default: 0.0).
         """
         try:
-
             items_to_assign = []
 
             # Assign the representation itself if it's a geometric solid
@@ -297,7 +295,6 @@ class IfcSnippets:
             # Add geometry items from the representation if present
             if hasattr(representation, "Items") and representation.Items:
                 for item in representation.Items:
-
                     items_to_assign.append(item)
                     if hasattr(item, "is_a") and item.is_a("IfcMappedItem"):
                         items_to_assign.append(item)

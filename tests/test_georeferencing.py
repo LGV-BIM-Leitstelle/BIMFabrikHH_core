@@ -2,12 +2,11 @@ from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
-
-# Import the functions to test
-from BIMFabrikHH_core.core.georeferencing.crs_transform import bbox_wgs84_to_epsg25832
 from affine import Affine
 from rasterio.io import MemoryFile
 
+# Import the functions to test
+from BIMFabrikHH_core.core.georeferencing.crs_transform import bbox_wgs84_to_epsg25832
 from BIMFabrikHH_core.core.georeferencing.extract_elevation import (
     invalid_z,
     sample_elevations_for_points,

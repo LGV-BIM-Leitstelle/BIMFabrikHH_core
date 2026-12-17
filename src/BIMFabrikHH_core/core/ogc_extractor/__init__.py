@@ -30,7 +30,7 @@ from .ogc_values_extractor import (
     extract_project_info,
     extract_psets_basepoint,
 )
-from .rings import strip_closing_duplicate_xy, transform_polygon_rings, transform_ring_xy, transform_line_xy
+from .rings import strip_closing_duplicate_xy, transform_line_xy, transform_polygon_rings, transform_ring_xy
 
 __all__ = [
     "OGCExtractorSettings",

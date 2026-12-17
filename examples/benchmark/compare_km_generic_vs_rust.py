@@ -256,14 +256,10 @@ def _run_city(km: int, bbox: tuple[float, float, float, float], out: Path, lod1_
     req = _request(bbox, title="City_km", cid=f"city_{km}km")
     g_path, r_path = out / f"city_{km}km_generic.ifc", out / f"city_{km}km_rust.ifc"
     gp, tg = _timed(
-        lambda: CityGenericApp.from_gml_files(
-            gml_files=rel, request_params=req, folder_path=None, output_path=g_path
-        )
+        lambda: CityGenericApp.from_gml_files(gml_files=rel, request_params=req, folder_path=None, output_path=g_path)
     )
     rp, tr = _timed(
-        lambda: CityRustApp.from_gml_files(
-            gml_files=abs_paths, request_params=req, mode="mesh", output_path=r_path
-        )
+        lambda: CityRustApp.from_gml_files(gml_files=abs_paths, request_params=req, mode="mesh", output_path=r_path)
     )
     logger.info("city %dkm  generic=%.2fs rust=%.2fs", km, tg, tr)
     return [
@@ -287,7 +283,9 @@ def main(*, kilometres: tuple[int, ...] = (1, 2)) -> None:
         rows.extend(_run_city(km, bbox, out, lod1_dir))
 
     print()
-    print(f"{'app':8} {'km':>3} {'writer':8} {'s':>7} {'MB':>6} {'proxy':>6} {'bldg':>5} {'pset':>5} {'faceset':>8}  note")
+    print(
+        f"{'app':8} {'km':>3} {'writer':8} {'s':>7} {'MB':>6} {'proxy':>6} {'bldg':>5} {'pset':>5} {'faceset':>8}  note"
+    )
     for app, km, note, writer, seconds, path, ifc in rows:
         if path is None or not ifc.is_file():
             print(f"{app:8} {km:3} {writer:8}  FAILED  {note}")

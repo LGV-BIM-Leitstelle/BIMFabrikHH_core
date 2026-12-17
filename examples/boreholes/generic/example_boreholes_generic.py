@@ -24,9 +24,7 @@ from itertools import product
 from pathlib import Path
 
 from BIMFabrikHH_core import BoundingBoxParams, Component, Container, RequestParams
-from BIMFabrikHH_core.apps.boreholes import (
-    BoreholesGenericApp, BoreholeMLProcessor
-)
+from BIMFabrikHH_core.apps.boreholes import BoreholeMLProcessor, BoreholesGenericApp
 from BIMFabrikHH_core.config import get_logger, setup_logging
 
 logger = get_logger()

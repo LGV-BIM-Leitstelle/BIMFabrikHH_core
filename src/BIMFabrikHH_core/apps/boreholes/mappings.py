@@ -20,10 +20,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from BIMFabrikHH_core.apps.boreholes.helper import (UNDEFINED,
-                                                    _adjective_to_attributive,
-                                                    _clean, _extract_meaning,
-                                                    _split_rock_code)
+from BIMFabrikHH_core.apps.boreholes.helper import (
+    UNDEFINED,
+    _adjective_to_attributive,
+    _clean,
+    _extract_meaning,
+    _split_rock_code,
+)
 
 logger = logging.getLogger(__name__)
 

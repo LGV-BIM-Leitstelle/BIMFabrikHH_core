@@ -66,6 +66,7 @@ _MAX_TREE_CROWN_DETAIL: int = 4
 DEFAULT_TREE_LOG: int = Pset_Objektinformation_Tree.model_fields["log"].default
 DEFAULT_TREE_LOI: int = Pset_Objektinformation_Tree.model_fields["loi"].default
 
+
 @dataclass(frozen=True)
 class TreeDimensions:
     """3D-model dimensions of one tree, derived from a :class:`TreeRecord`.
@@ -515,9 +516,7 @@ def check_positions_in_dgm_crs(transformer: Optional[CoordinateTransformer]) -> 
     (no source CRS) passes: the caller vouches that the positions match the tiles.
     """
     if transformer is not None and transformer.source_crs != horizontal_crs(DGM_TILE_EPSG):
-        raise ValueError(
-            f"DGM draping needs tree positions in EPSG:{DGM_TILE_EPSG}, got {transformer.source_crs.name}"
-        )
+        raise ValueError(f"DGM draping needs tree positions in EPSG:{DGM_TILE_EPSG}, got {transformer.source_crs.name}")
 
 
 def drape_records_on_dgm(
@@ -614,18 +613,17 @@ def validate_tree_records(
 
         if not (0.0 < record.kronendurchmesser <= max_kronendurchmesser_m):
             errors.append(
-                f"{label}: kronendurchmesser out of range "
-                f"(0, {max_kronendurchmesser_m}]: {record.kronendurchmesser}"
+                f"{label}: kronendurchmesser out of range (0, {max_kronendurchmesser_m}]: {record.kronendurchmesser}"
             )
 
         if record.stammdurchmesser < 0 or record.stammdurchmesser > max_stammdurchmesser_m:
             errors.append(
-                f"{label}: stammdurchmesser out of range " f"[0, {max_stammdurchmesser_m}]: {record.stammdurchmesser}"
+                f"{label}: stammdurchmesser out of range [0, {max_stammdurchmesser_m}]: {record.stammdurchmesser}"
             )
 
         if record.baumhoehe is not None:
             if not (0.0 < float(record.baumhoehe) <= max_baumhoehe_m):
-                errors.append(f"{label}: baumhoehe out of range " f"(0, {max_baumhoehe_m}]: {record.baumhoehe}")
+                errors.append(f"{label}: baumhoehe out of range (0, {max_baumhoehe_m}]: {record.baumhoehe}")
 
         if not (1 <= record.detail <= max_detail):
             errors.append(f"{label}: detail out of range [1, {max_detail}]: {record.detail}")

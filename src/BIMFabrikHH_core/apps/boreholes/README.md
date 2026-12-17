@@ -84,9 +84,7 @@ ignoriert wird — dann wäre ein `include`-Eintrag tatsächlich nötig.
 ### Verwendung
 
 ```python
-from BIMFabrikHH_core.apps.boreholes import (
-    BoreholesGenericApp, BoreholeMLProcessor
-)
+from BIMFabrikHH_core.apps.boreholes import BoreholesGenericApp, BoreholeMLProcessor
 
 
 processor = BoreholeMLProcessor()

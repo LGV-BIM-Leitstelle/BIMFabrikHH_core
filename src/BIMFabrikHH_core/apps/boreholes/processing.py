@@ -16,15 +16,19 @@ from pathlib import Path
 from lxml import etree
 from pydantic import BaseModel
 
-from BIMFabrikHH_core.data_models.boreholes import (BoreholeLayer,
-                                                    BoreholeRecord,
-                                                    BoreholeWater)
+from BIMFabrikHH_core.data_models.boreholes import BoreholeLayer, BoreholeRecord, BoreholeWater
 from BIMFabrikHH_core.data_models.pydantic_psets_BIMHH import Pset_Hyperlink
 from BIMFabrikHH_core.data_models.pydantic_psets_boreholes import (
-    Pset_Aufschluss_Borehole, Pset_Aufschlussbereich_Borehole,
-    Pset_Objektinformation_Borehole, Pset_Schicht_Borehole)
+    Pset_Aufschluss_Borehole,
+    Pset_Aufschlussbereich_Borehole,
+    Pset_Objektinformation_Borehole,
+    Pset_Schicht_Borehole,
+)
 from BIMFabrikHH_core.data_models.pydantic_psets_groundwater import (
-    Pset_Objektinformation_Groundwater, Pset_Schicht_Groundwater, Pset_Wasser_Groundwater)
+    Pset_Objektinformation_Groundwater,
+    Pset_Schicht_Groundwater,
+    Pset_Wasser_Groundwater,
+)
 
 from .helper import UNDEFINED, _clean, _float_or_none, _split_rock_code, _text
 from .mappings import BoreholeMappings

@@ -18,7 +18,6 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from BIMFabrikHH_core.apps.trees import processing as trees_processing
 from BIMFabrikHH_core.apps.trees import (
     TreeRecord,
     TreesBasicApp,
@@ -32,6 +31,7 @@ from BIMFabrikHH_core.apps.trees import (
     tree_log_from_containers,
     validate_tree_records,
 )
+from BIMFabrikHH_core.apps.trees import processing as trees_processing
 from BIMFabrikHH_core.apps.trees.processing import (
     DEFAULT_TREE_LOG,
     MIN_TREE_HEIGHT_M,

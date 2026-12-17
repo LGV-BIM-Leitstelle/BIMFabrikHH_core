@@ -97,7 +97,9 @@ def with_tile_crs(request_params: RequestParams, paths: Sequence[Union[str, Path
     if not declared:
         return request_params
     if len(declared) > 1:
-        raise ValueError(f"The city tiles declare different CRS (horizontal, vertical EPSG): {sorted(declared, key=str)}")
+        raise ValueError(
+            f"The city tiles declare different CRS (horizontal, vertical EPSG): {sorted(declared, key=str)}"
+        )
     ((horizontal, vertical),) = declared
     source = request_params.source_epsg
     if source is not None and horizontal is not None and horizontal_crs(source).to_epsg() != horizontal:
@@ -106,7 +108,9 @@ def with_tile_crs(request_params: RequestParams, paths: Sequence[Union[str, Path
     if known_vertical is None and source is not None:
         known_vertical = compound_vertical_epsg(source)
     if known_vertical is not None and vertical is not None and known_vertical != vertical:
-        raise ValueError(f"vertical_epsg EPSG:{known_vertical} contradicts the city tiles, whose heights are EPSG:{vertical}")
+        raise ValueError(
+            f"vertical_epsg EPSG:{known_vertical} contradicts the city tiles, whose heights are EPSG:{vertical}"
+        )
     update = {}
     if source is None and horizontal is not None:
         update["source_epsg"] = source = horizontal

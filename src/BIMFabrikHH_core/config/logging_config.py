@@ -139,7 +139,7 @@ def setup_logging(force: bool = False) -> None:
             # never prevent the application from starting. Fall back to
             # console-only logging and continue.
             logger.warning(
-                "Could not configure file log handler for %s (%s); " "falling back to console logging only.",
+                "Could not configure file log handler for %s (%s); falling back to console logging only.",
                 log_file,
                 exc,
             )

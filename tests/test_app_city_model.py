@@ -1,11 +1,9 @@
 """Unit tests for the record-builder :class:`CityBasicApp`."""
 
 import inspect
-from typing import get_type_hints
 
 import ifcopenshell
 import ifcopenshell.util.element
-import pytest
 
 from BIMFabrikHH_core.apps.city import CityBasicApp, parse_gml_files
 from BIMFabrikHH_core.apps.city.generic.app import CityGenericApp
