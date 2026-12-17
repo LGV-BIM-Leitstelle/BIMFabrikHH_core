@@ -13,6 +13,7 @@ from BIMFabrikHH_core.data_models.params_bbox import BoundingBoxParams
 from BIMFabrikHH_core.data_models.params_tree import Component, Container, ModelParams, ProjectInfos, RequestParams
 from BIMFabrikHH_core.data_models.pydantic_georeferencing import CoordinateOperation, CoordinateSystem
 from BIMFabrikHH_core.data_models.pydantic_psets_BIMHH import (
+    Hyperlink,
     Nullpunktobjekt,
     Pset_Georeferenzierung,
     Pset_Hyperlink,
@@ -321,32 +322,43 @@ class TestPsetHyperlink:
         assert pset.hyperlink_001_bemerkung == "Eigener Text"
         assert pset.model_dump(by_alias=True)["_Hyperlink_001_Bemerkung"] == "Eigener Text"
 
-    def test_accepts_unlimited_counting_up_hyperlinks(self):
-        pset = Pset_Hyperlink(
-            hyperlink_002="https://example.test",
-            hyperlink_002_bemerkung="Example",
-            hyperlink_137="https://example.test/137",
-        )
+    def test_of_numbers_links_by_position(self):
+        pset = Pset_Hyperlink.from_links(("https://first.test", "First"), ("https://second.test", "Second"))
 
-        dumped = pset.model_dump(by_alias=True)
-        assert dumped["_Hyperlink_002"] == "https://example.test"
-        assert dumped["_Hyperlink_002_Bemerkung"] == "Example"
-        assert dumped["_Hyperlink_137"] == "https://example.test/137"
+        assert pset.model_dump(by_alias=True) == {
+            "_Hyperlink_001": "https://first.test",
+            "_Hyperlink_001_Bemerkung": "First",
+            "_Hyperlink_002": "https://second.test",
+            "_Hyperlink_002_Bemerkung": "Second",
+        }
+        assert pset.model_dump()["hyperlink_002"] == "https://second.test"
 
-    def test_accepts_ifc_aliases_for_dynamic_hyperlinks(self):
+    def test_flat_keys_become_links_in_number_order(self):
         pset = Pset_Hyperlink(
             **{
                 "_Hyperlink_003": "https://third.test",
                 "_Hyperlink_003_bemerkung": "Third link",
+                "hyperlink2": "https://second.test",
+                "hyperlink2bem": "Second link",
             }
         )
 
-        assert pset.hyperlink_003 == "https://third.test"
-        assert pset.hyperlink_003_bemerkung == "Third link"
+        assert [link.url for link in pset.links] == ["www.bim.hamburg.de", "https://second.test", "https://third.test"]
+        assert pset.links[2].bemerkung == "Third link"
 
-    def test_rejects_unnumbered_extra_fields(self):
-        with pytest.raises(ValidationError, match="Invalid Pset_Hyperlink extra fields"):
-            Pset_Hyperlink(unexpected="value")
+    def test_gap_in_flat_keys_gives_an_empty_link(self):
+        pset = Pset_Hyperlink(_Hyperlink_001="https://first.test", _Hyperlink_003="https://third.test")
+
+        assert pset.links[1] == Hyperlink()
+        assert pset.model_dump(by_alias=True)["_Hyperlink_002"] == ""
+
+    def test_unknown_keys_are_ignored(self):
+        assert Pset_Hyperlink(unexpected="value") == Pset_Hyperlink()
+
+    def test_validates_its_own_dump(self):
+        pset = Pset_Hyperlink.from_links(("https://first.test", "First"), ("https://second.test", "Second"))
+
+        assert Pset_Hyperlink.model_validate(pset.model_dump(by_alias=True)) == pset
 
 
 NULLPUNKT_FIXED_PSETS = {

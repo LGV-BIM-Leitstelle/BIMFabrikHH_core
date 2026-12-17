@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from pydantic import BaseModel, ValidationError
 
@@ -9,6 +11,7 @@ from BIMFabrikHH_core.data_models.biotopes import (
     build_biotope_hyperlink,
     collect_biotope_psets,
     load_biotope_hh_descriptions_mapping,
+    load_biotope_records,
     map_biotope_type_bkompv_codes,
     map_biotope_type_hh_descriptions,
     records_from_geojson_feature_collection,
@@ -96,6 +99,7 @@ def test_biotope_record_requires_shape_type():
         )
 
 
+@pytest.mark.unit
 def test_biotope_record_requires_id_biotop():
     with pytest.raises(ValidationError):
         BiotopeRecord(
@@ -111,6 +115,7 @@ def test_biotope_record_requires_id_biotop():
         )
 
 
+@pytest.mark.unit
 def test_biotope_record_requires_is_protected():
     with pytest.raises(ValidationError):
         BiotopeRecord(
@@ -126,6 +131,7 @@ def test_biotope_record_requires_is_protected():
         )
 
 
+@pytest.mark.unit
 def test_biotope_record_requires_biotop_nr():
     with pytest.raises(ValidationError):
         BiotopeRecord(
@@ -141,6 +147,7 @@ def test_biotope_record_requires_biotop_nr():
         )
 
 
+@pytest.mark.unit
 def test_biotope_record_requires_dk5():
     with pytest.raises(ValidationError):
         BiotopeRecord(
@@ -156,6 +163,7 @@ def test_biotope_record_requires_dk5():
         )
 
 
+@pytest.mark.unit
 def test_biotope_record_requires_objectid():
     with pytest.raises(ValidationError):
         BiotopeRecord(
@@ -172,7 +180,7 @@ def test_biotope_record_requires_objectid():
 
 
 @pytest.mark.unit
-def test_biotope_record_requires_is_protected(biotope_record: BiotopeRecord):
+def test_biotope_record_dump_without_is_protected_is_rejected(biotope_record: BiotopeRecord):
     with pytest.raises(ValidationError):
         BiotopeRecord.model_validate(biotope_record.model_dump(exclude={"psets", "is_protected"}))
 
@@ -366,6 +374,14 @@ def test_flaeche_oder_laenge_parses_german_thousands(biotope_record: BiotopeReco
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(("raw", "expected"), [("4", 4.0), ("1.5", 1.5), (2, 2.0), (None, None)])
+def test_breite_lineares_objekt_keeps_decimal_point(biotope_record: BiotopeRecord, raw, expected):
+    payload = {**biotope_record.model_dump(exclude={"psets"}), "breite_lineares_objekt": raw}
+
+    assert BiotopeRecord.model_validate(payload).breite_lineares_objekt == expected
+
+
+@pytest.mark.unit
 def test_groesse_ha_for_area_biotope(biotope_record: BiotopeRecord):
     pset = _objektinfo_pset(biotope_record, flaeche_oder_laenge=97505.0)
 
@@ -419,8 +435,26 @@ def test_build_biotope_hyperlink():
 
     assert result.hyperlink_001 == "https://api.hamburg.de/biotope/items?f=html&id_biotop=1001"
     assert "1001" in result.hyperlink_001_bemerkung
-    assert result.hyperlink_002 == "https://example.com/biotope/1001"
-    assert "1001" in result.hyperlink_002_bemerkung
+    assert result.links[1].url == "https://example.com/biotope/1001"
+    assert "1001" in result.links[1].bemerkung
+
+
+@pytest.mark.unit
+def test_build_biotope_hyperlink_source_without_query():
+    result = build_biotope_hyperlink(id_biotop=1001, url_source="https://api.hamburg.de/biotope/items")
+
+    assert result.hyperlink_001 == "https://api.hamburg.de/biotope/items?id_biotop=1001"
+
+
+@pytest.mark.unit
+def test_load_biotope_records_without_url_source(tmp_path):
+    path = tmp_path / "biotopes.json"
+    path.write_text(json.dumps(_feature_collection(_POINT)), encoding="utf-8")
+
+    records = load_biotope_records(path, is_protected=True)
+
+    assert records[0].url_source == ""
+    assert records[0].psets["Pset_Hyperlink"].hyperlink_001 == ""
 
 
 @pytest.mark.unit
@@ -429,8 +463,8 @@ def test_build_biotope_hyperlink_without_url():
 
     assert result.hyperlink_001 == ""
     assert "Kein Link zu den Biotopkataster-Daten verfügbar" in result.hyperlink_001_bemerkung
-    assert result.hyperlink_002 == ""
-    assert "Kein Erhebungsbogen verfügbar" in result.hyperlink_002_bemerkung
+    assert result.links[1].url == ""
+    assert "Kein Erhebungsbogen verfügbar" in result.links[1].bemerkung
 
 
 @pytest.mark.unit

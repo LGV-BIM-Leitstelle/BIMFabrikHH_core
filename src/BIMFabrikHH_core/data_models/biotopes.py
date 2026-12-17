@@ -22,6 +22,7 @@ from enum import Enum
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -182,7 +183,7 @@ class BiotopeRecord(BaseModel):
 
     psets: Dict[str, BaseModel] = Field(default_factory=dict)
 
-    @field_validator("flaeche_oder_laenge", "breite_lineares_objekt", mode="before")
+    @field_validator("flaeche_oder_laenge", mode="before")
     @classmethod
     def _parse_german_thousands(cls, value: Any) -> Any:
         """The API sends whole numbers as text with ``.`` as thousands separator (``"97.505"`` is 97505 m²)."""
@@ -320,8 +321,8 @@ def map_biotope_type_bkompv_descriptions(biotope_code: str, biotope_mapping: Opt
 
 
 def map_ffh_lebensraum_descriptions(
-    ffh_code: str, ffh_mapping: Optional[Dict[str, str]] = None, use_short_description: bool = False
-) -> dict:
+    ffh_code: str, ffh_mapping: Optional[Dict[str, Dict[str, str]]] = None, use_short_description: bool = False
+) -> str:
     """Map a FFH lebensraum code to its official description according to the FFH-Richtlinie,
     or to its common short description used by the Bundesamt für Naturschutz, e.g.
     "1110" -> "Sandbänke mit nur schwacher ständiger Überspülung durch Meerwasser"
@@ -371,7 +372,9 @@ def build_biotope_hyperlink(*, id_biotop: int, url_source: str = "", url_erhebun
     """
 
     if url_source:
-        url_source_biotope = f"{url_source}&id_biotop={id_biotop}"
+        parts = urlsplit(url_source)
+        query = urlencode([*parse_qsl(parts.query, keep_blank_values=True), ("id_biotop", id_biotop)])
+        url_source_biotope = urlunsplit(parts._replace(query=query))
         bemerkung_source = f"Biotopkataster Hamburg: Biotop {id_biotop} in der OGC API."
     else:
         url_source_biotope = ""
@@ -381,11 +384,9 @@ def build_biotope_hyperlink(*, id_biotop: int, url_source: str = "", url_erhebun
         bemerkung_erhebungsbogen = f"Biotop-Erhebungsbogen (PDF) für Biotop {id_biotop}."
     else:
         bemerkung_erhebungsbogen = f"Kein Erhebungsbogen verfügbar für Biotop {id_biotop}."
-    return Pset_Hyperlink(
-        hyperlink_001=url_source_biotope,
-        hyperlink_001_bemerkung=bemerkung_source,
-        hyperlink_002=url_erhebungsbogen,
-        hyperlink_002_bemerkung=bemerkung_erhebungsbogen,
+    return Pset_Hyperlink.from_links(
+        (url_source_biotope, bemerkung_source),
+        (url_erhebungsbogen, bemerkung_erhebungsbogen),
     )
 
 
@@ -402,7 +403,7 @@ def _record_with_psets_from_payload(payload: Dict[str, Any], biotope_name_mappin
     hauptbiotoptyp_bkompv_name = map_biotope_type_bkompv_descriptions(hauptbiotoptyp_bkompv_code)
 
     # If the biotope is not protected, any value in ``schutzstatus_teilweise`` is ignored.
-    # If it is protected, the existance/value of ``schutzstatus_teilweise`` is used to determine whether the biotope is partially or fully protected.
+    # If it is protected, the existence/value of ``schutzstatus_teilweise`` is used to determine whether the biotope is partially or fully protected.
     schutzgrad = (
         "nicht geschützt"
         if not record.is_protected
@@ -542,7 +543,7 @@ def records_from_geojson_feature_collection(
 
 
 def load_biotope_records(
-    path: Union[str, Path], *, is_protected: Optional[bool], url_source: Optional[str] = None
+    path: Union[str, Path], *, is_protected: Optional[bool], url_source: str = ""
 ) -> List[BiotopeRecord]:
     """Load and parse a ``.json`` FeatureCollection from disk.
 
@@ -550,6 +551,7 @@ def load_biotope_records(
         path: Path to the GeoJSON FeatureCollection file.
         is_protected: Set True/False if all biotopes are protected/unprotected, None to derive it per biotope
             from a non-empty ``paragraf``.
+        url_source: Optional URL of the OGC API request that returned these biotope records, if known.
     """
     p = Path(path)
     with p.open(encoding="utf-8") as f:

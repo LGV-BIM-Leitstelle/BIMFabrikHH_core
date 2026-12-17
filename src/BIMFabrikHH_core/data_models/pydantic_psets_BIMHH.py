@@ -1,9 +1,9 @@
 import datetime
 import re
-from typing import ClassVar, Optional
+from typing import Any, ClassVar, Dict, List, Optional, Tuple
 
 from ifcfactory import PropertySetTemplate
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_serializer, model_validator
+from pydantic import AliasChoices, BaseModel, Field, SerializationInfo, model_serializer, model_validator
 
 
 class Pset_Objektinformation(PropertySetTemplate):
@@ -71,83 +71,82 @@ class Pset_Georeferenzierung(PropertySetTemplate):
     )
 
 
+BIM_HAMBURG_URL = "www.bim.hamburg.de"
+BIM_HAMBURG_BEMERKUNG = "Link zur Homepage von BIM.Hamburg"
+
+# Flat property names as sent by the portal or written to the IFC: ``_Hyperlink_001``, ``hyperlink_001``,
+# ``_Hyperlink_001_Bemerkung`` and the short component keys ``hyperlink1`` / ``hyperlink1bem``.
+_FLAT_HYPERLINK_KEY = re.compile(r"_?hyperlink_?(\d+)(_bemerkung|bem)?", re.IGNORECASE)
+
+
+class Hyperlink(BaseModel):
+    """One link of a ``Pset_Hyperlink``."""
+
+    url: Optional[str] = ""
+    bemerkung: Optional[str] = ""
+
+
 class Pset_Hyperlink(PropertySetTemplate):
-    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    """Any number of links, written as ``_Hyperlink_001``, ``_Hyperlink_001_Bemerkung``, ``_Hyperlink_002``, …
+
+    Build it with :meth:`from_links`; the number of each link is its position in ``links``.
+    """
 
     pset_name: ClassVar[str] = "Pset_Hyperlink"
-    hyperlink_001: Optional[str] = Field(
-        default="www.bim.hamburg.de",
-        validation_alias=AliasChoices("hyperlink_001", "_Hyperlink_001", "hyperlink1"),
-        serialization_alias="_Hyperlink_001",
+    links: List[Hyperlink] = Field(
+        default_factory=lambda: [Hyperlink(url=BIM_HAMBURG_URL, bemerkung=BIM_HAMBURG_BEMERKUNG)]
     )
-    hyperlink_001_bemerkung: Optional[str] = Field(
-        default="Link zur Homepage von BIM.Hamburg",
-        validation_alias=AliasChoices(
-            "hyperlink_001_bemerkung", "_Hyperlink_001_Bemerkung", "_Hyperlink_001_bemerkung", "hyperlink1bem"
-        ),
-        serialization_alias="_Hyperlink_001_Bemerkung",
-    )
+
+    @classmethod
+    def from_links(cls, *links: Tuple[Optional[str], Optional[str]]) -> "Pset_Hyperlink":
+        """``Pset_Hyperlink.from_links((url, bemerkung), (url, bemerkung), ...)``."""
+        return cls(links=[Hyperlink(url=url, bemerkung=bemerkung) for url, bemerkung in links])
 
     @model_validator(mode="before")
     @classmethod
-    def normalize_dynamic_hyperlinks(cls, data):
-        if not isinstance(data, dict):
+    def _links_from_flat_keys(cls, data: Any) -> Any:
+        if not isinstance(data, dict) or "links" in data:
             return data
 
-        normalized = dict(data)
-        normalized.pop("pset_name", None)
-
-        for key in list(normalized):
-            match = re.fullmatch(r"_?Hyperlink_(\d{3})(?:_(Bemerkung|bemerkung))?", key, re.IGNORECASE)
-            if not match:
-                match = re.fullmatch(r"hyperlink(\d{3})(bem)?", key, re.IGNORECASE)
+        found: Dict[int, Dict[str, Any]] = {}
+        for key, value in data.items():
+            match = _FLAT_HYPERLINK_KEY.fullmatch(key)
             if match:
-                number = match.group(1)
-                is_remark = match.group(2) is not None
-                suffix = "_bemerkung" if is_remark else ""
-                canonical = f"hyperlink_{number}{suffix}"
-                normalized[canonical] = normalized.pop(key)
+                part = "bemerkung" if match.group(2) else "url"
+                found.setdefault(int(match.group(1)), {})[part] = value
+        if not found:
+            return {}
 
-        return normalized
+        # Link 1 keeps the BIM.Hamburg default for a part that was not sent.
+        links = [
+            {"url": BIM_HAMBURG_URL, "bemerkung": BIM_HAMBURG_BEMERKUNG} if number == 1 else {}
+            for number in range(1, max(found) + 1)
+        ]
+        for number, parts in found.items():
+            links[number - 1].update(parts)
+        return {"links": links}
 
-    @model_validator(mode="after")
-    def validate_dynamic_hyperlinks(self):
-        if self.model_extra:
-            invalid = [
-                key
-                for key in self.model_extra
-                if not re.fullmatch(r"hyperlink_\d{3}(?:_bemerkung)?", key, re.IGNORECASE)
-            ]
-            if invalid:
-                raise ValueError(f"Invalid Pset_Hyperlink extra fields: {', '.join(invalid)}")
-        return self
-
-    @model_serializer(mode="wrap")
-    def serialize_hyperlinks(self, handler):
-        data = handler(self)
-
-        for key in list(data):
-            if re.fullmatch(r"hyperlink_\d{3}(?:_bemerkung)?", key, re.IGNORECASE):
-                data.pop(key)
-
-        for key, value in (self.model_extra or {}).items():
-            match = re.fullmatch(r"hyperlink_(\d{3})(?:_(bemerkung))?", key, re.IGNORECASE)
-            if not match:
-                continue
-            number = match.group(1)
-            alias = f"_Hyperlink_{number}_Bemerkung" if match.group(2) else f"_Hyperlink_{number}"
-            if value is not None:
-                data[alias] = value
-
+    @model_serializer(mode="plain")
+    def _flat_properties(self, info: SerializationInfo) -> Dict[str, Optional[str]]:
+        prefix, remark = ("_Hyperlink_", "_Bemerkung") if info.by_alias else ("hyperlink_", "_bemerkung")
+        data: Dict[str, Optional[str]] = {}
+        for number, link in enumerate(self.links, start=1):
+            data[f"{prefix}{number:03d}"] = link.url
+            data[f"{prefix}{number:03d}{remark}"] = link.bemerkung
         return data
+
+    @property
+    def hyperlink_001(self) -> Optional[str]:
+        return self.links[0].url if self.links else None
+
+    @property
+    def hyperlink_001_bemerkung(self) -> Optional[str]:
+        return self.links[0].bemerkung if self.links else None
 
 
 def default_bim_hamburg_hyperlink() -> Pset_Hyperlink:
     """Return the canonical BIM.Hamburg ``Pset_Hyperlink``."""
-    return Pset_Hyperlink(
-        hyperlink_001="www.bim.hamburg.de",
-        hyperlink_001_bemerkung="Link zur Homepage von BIM.Hamburg",
-    )
+    return Pset_Hyperlink.from_links((BIM_HAMBURG_URL, BIM_HAMBURG_BEMERKUNG))
 
 
 class Nullpunktobjekt(BaseModel):

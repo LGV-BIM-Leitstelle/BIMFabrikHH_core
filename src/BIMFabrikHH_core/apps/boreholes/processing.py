@@ -239,7 +239,7 @@ class BoreholeMLProcessor:
             bemerkung = f"Link zur Bohrung {aufschlussbezeichnung} (ID: {link_id})"
         else:
             bemerkung = f"Link zur Bohrung (ID: {link_id})"
-        return Pset_Hyperlink(hyperlink_001=url, hyperlink_001_bemerkung=bemerkung)
+        return Pset_Hyperlink.from_links((url, bemerkung))
 
     @staticmethod
     def _find_latest_interval_series(borehole: etree._Element) -> etree._Element | None:
