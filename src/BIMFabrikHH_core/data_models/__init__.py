@@ -21,6 +21,7 @@ from .pydantic_georeferencing import (
 
 # Property set models
 from .pydantic_psets_BIMHH import (
+    Hyperlink,
     Pset_Georeferenzierung,
     Pset_Hyperlink,
     Pset_Modellinformation,
@@ -63,6 +64,7 @@ __all__ = [
     "Pset_Objektinformation_DGM",
     "Pset_Modellinformation",
     "Pset_Georeferenzierung",
+    "Hyperlink",
     "Pset_Hyperlink",
     "default_bim_hamburg_hyperlink",
     # City model attribute models

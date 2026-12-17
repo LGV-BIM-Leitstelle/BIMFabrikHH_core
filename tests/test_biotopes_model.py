@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from pydantic import BaseModel, ValidationError
 
@@ -5,11 +7,11 @@ from BIMFabrikHH_core.core.ogc_extractor.geojson import PolygonRings
 from BIMFabrikHH_core.data_models.biotopes import (
     BiotopeRecord,
     BiotopeShape,
-    _combine_haupt_and_neben_biotopes,
     _record_with_psets_from_payload,
     build_biotope_hyperlink,
     collect_biotope_psets,
     load_biotope_hh_descriptions_mapping,
+    load_biotope_records,
     map_biotope_type_bkompv_codes,
     map_biotope_type_hh_descriptions,
     records_from_geojson_feature_collection,
@@ -22,6 +24,7 @@ def biotope_record():
     return BiotopeRecord(
         feature_id=123,
         shape_type=BiotopeShape.AREA,
+        url_source="https://api.hamburg.de/example/biotope/123",
         polygons=[PolygonRings(exterior=[(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)], holes=[])],
         lines=None,
         point=None,
@@ -37,6 +40,26 @@ def biotope_record():
     )
 
 
+def _feature_collection(geometry, **properties):
+    feature = {
+        "type": "Feature",
+        "id": 7,
+        "geometry": geometry,
+        "properties": {"objectid": 1, "id_biotop": 1001, "dk5": 1234, "biotop_nr": 5, **properties},
+    }
+    return {"type": "FeatureCollection", "features": [feature]}
+
+
+_POINT = {"type": "Point", "coordinates": [565000.0, 5935000.0]}
+
+
+def _objektinfo_pset(record: BiotopeRecord, **changes):
+    payload = {**record.model_dump(exclude={"psets"}), **changes}
+    return _record_with_psets_from_payload(payload, biotope_name_mapping={}).psets[
+        Pset_Objektinformation_Biotop.pset_name
+    ]
+
+
 @pytest.mark.unit
 def test_biotope_record_creation(biotope_record: BiotopeRecord):
     assert biotope_record.feature_id == 123
@@ -48,10 +71,10 @@ def test_biotope_record_creation(biotope_record: BiotopeRecord):
 def test_biotope_record_requires_feature_id():
     with pytest.raises(ValidationError):
         BiotopeRecord(
-            shape_type=BiotopeShape.AREA,
-            polygons=[],
+            shape_type=BiotopeShape.POINT,
+            polygons=None,
             lines=None,
-            point=None,
+            point=[123.45, 67.89],
             objectid=1,
             id_biotop=1001,
             dk5=1234,
@@ -77,7 +100,87 @@ def test_biotope_record_requires_shape_type():
 
 
 @pytest.mark.unit
-def test_biotope_record_requires_is_protected(biotope_record: BiotopeRecord):
+def test_biotope_record_requires_id_biotop():
+    with pytest.raises(ValidationError):
+        BiotopeRecord(
+            feature_id=123,
+            shape_type=BiotopeShape.POINT,
+            polygons=None,
+            lines=None,
+            point=[123.45, 67.89],
+            objectid=1,
+            dk5=1234,
+            biotop_nr=5,
+            is_protected=True,
+        )
+
+
+@pytest.mark.unit
+def test_biotope_record_requires_is_protected():
+    with pytest.raises(ValidationError):
+        BiotopeRecord(
+            feature_id=123,
+            shape_type=BiotopeShape.POINT,
+            polygons=None,
+            lines=None,
+            point=[123.45, 67.89],
+            objectid=1,
+            id_biotop=1001,
+            dk5=1234,
+            biotop_nr=5,
+        )
+
+
+@pytest.mark.unit
+def test_biotope_record_requires_biotop_nr():
+    with pytest.raises(ValidationError):
+        BiotopeRecord(
+            feature_id=123,
+            shape_type=BiotopeShape.POINT,
+            polygons=None,
+            lines=None,
+            point=[123.45, 67.89],
+            objectid=1,
+            id_biotop=1001,
+            dk5=1234,
+            is_protected=True,
+        )
+
+
+@pytest.mark.unit
+def test_biotope_record_requires_dk5():
+    with pytest.raises(ValidationError):
+        BiotopeRecord(
+            feature_id=123,
+            shape_type=BiotopeShape.POINT,
+            polygons=None,
+            lines=None,
+            point=[123.45, 67.89],
+            objectid=1,
+            id_biotop=1001,
+            biotop_nr=5,
+            is_protected=True,
+        )
+
+
+@pytest.mark.unit
+def test_biotope_record_requires_objectid():
+    with pytest.raises(ValidationError):
+        BiotopeRecord(
+            feature_id=123,
+            shape_type=BiotopeShape.POINT,
+            polygons=None,
+            lines=None,
+            point=[123.45, 67.89],
+            id_biotop=1001,
+            dk5=1234,
+            biotop_nr=5,
+            is_protected=True,
+        )
+
+
+@pytest.mark.unit
+def test_biotope_record_dump_without_is_protected_is_rejected(biotope_record: BiotopeRecord):
     with pytest.raises(ValidationError):
         BiotopeRecord.model_validate(biotope_record.model_dump(exclude={"psets", "is_protected"}))
 
@@ -96,19 +199,6 @@ def test_point_must_be_two_coordinates(biotope_record: BiotopeRecord, point):
 
     with pytest.raises(ValidationError):
         BiotopeRecord.model_validate(payload)
-
-
-def _feature_collection(geometry, **properties):
-    feature = {
-        "type": "Feature",
-        "id": 7,
-        "geometry": geometry,
-        "properties": {"objectid": 1, "id_biotop": 1001, "dk5": 1234, "biotop_nr": 5, **properties},
-    }
-    return {"type": "FeatureCollection", "features": [feature]}
-
-
-_POINT = {"type": "Point", "coordinates": [565000.0, 5935000.0]}
 
 
 @pytest.mark.unit
@@ -235,13 +325,6 @@ def test_collect_biotope_psets_skips_invalid_values(biotope_record: BiotopeRecor
     assert isinstance(result[0], DummyPset)
 
 
-def _objektinfo_pset(record: BiotopeRecord, **changes):
-    payload = {**record.model_dump(exclude={"psets"}), **changes}
-    return _record_with_psets_from_payload(payload, biotope_name_mapping={}).psets[
-        Pset_Objektinformation_Biotop.pset_name
-    ]
-
-
 @pytest.mark.unit
 @pytest.mark.parametrize(
     ("is_protected", "schutzstatus_teilweise", "expected"),
@@ -251,10 +334,10 @@ def _objektinfo_pset(record: BiotopeRecord, **changes):
         (True, None, "vollständig geschützt"),
     ],
 )
-def test_protection_status_landesrecht(biotope_record: BiotopeRecord, is_protected, schutzstatus_teilweise, expected):
+def test_protection_status(biotope_record: BiotopeRecord, is_protected, schutzstatus_teilweise, expected):
     pset = _objektinfo_pset(biotope_record, is_protected=is_protected, schutzstatus_teilweise=schutzstatus_teilweise)
 
-    assert pset.ist_gesetzl_gesch_biotop_landesrecht == expected
+    assert pset.schutzgrad == expected
 
 
 @pytest.mark.unit
@@ -291,6 +374,14 @@ def test_flaeche_oder_laenge_parses_german_thousands(biotope_record: BiotopeReco
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(("raw", "expected"), [("4", 4.0), ("1.5", 1.5), (2, 2.0), (None, None)])
+def test_breite_lineares_objekt_keeps_decimal_point(biotope_record: BiotopeRecord, raw, expected):
+    payload = {**biotope_record.model_dump(exclude={"psets"}), "breite_lineares_objekt": raw}
+
+    assert BiotopeRecord.model_validate(payload).breite_lineares_objekt == expected
+
+
+@pytest.mark.unit
 def test_groesse_ha_for_area_biotope(biotope_record: BiotopeRecord):
     pset = _objektinfo_pset(biotope_record, flaeche_oder_laenge=97505.0)
 
@@ -306,32 +397,21 @@ def test_groesse_ha_only_for_area_biotopes(biotope_record: BiotopeRecord, shape)
 
 
 @pytest.mark.unit
-def test_combine_haupt_and_neben_biotopes():
-    assert _combine_haupt_and_neben_biotopes("NRT", ["NRT", "WRT", "WRT"]) == "NRT (NRT; WRT)"
-
-
-@pytest.mark.unit
-def test_combine_biotopes_without_secondary_types():
-    assert _combine_haupt_and_neben_biotopes("NRT", []) == "NRT"
-
-
-@pytest.mark.unit
-def test_combine_biotopes_without_primary_type():
-    assert _combine_haupt_and_neben_biotopes("", ["NRT"]) == ""
-
-
-@pytest.mark.unit
 @pytest.mark.parametrize(
-    ("nebenbiotoptypen", "expected_code", "expected_name"),
+    ("hauptbiotoptyp", "nebenbiotoptypen", "expected_code", "expected_name"),
     [
-        ("", "NRT", "Schilf-Röhricht der Tide-Elbe"),
-        ("SEN, ", "NRT (SEN)", "Schilf-Röhricht der Tide-Elbe (Natürliches, nährstoffreiches Stillgewässer)"),
+        ("NRT", "", "NRT", "Schilf-Röhricht der Tide-Elbe"),
+        ("NRT", "SEN, ", "NRT", "Schilf-Röhricht der Tide-Elbe"),
     ],
 )
-def test_empty_nebenbiotoptyp_codes_are_dropped(
-    biotope_record: BiotopeRecord, nebenbiotoptypen, expected_code, expected_name
+def test_nebenbiotoptyp_codes_are_ignored(
+    biotope_record: BiotopeRecord, hauptbiotoptyp, nebenbiotoptypen, expected_code, expected_name
 ):
-    payload = {**biotope_record.model_dump(exclude={"psets"}), "nebenbiotoptypen": nebenbiotoptypen}
+    payload = {
+        **biotope_record.model_dump(exclude={"psets"}),
+        "hauptbiotoptyp": hauptbiotoptyp,
+        "nebenbiotoptypen": nebenbiotoptypen,
+    }
     pset = _record_with_psets_from_payload(payload, load_biotope_hh_descriptions_mapping()).psets[
         Pset_Objektinformation_Biotop.pset_name
     ]
@@ -348,40 +428,70 @@ def test_hh_descriptions_have_no_empty_code():
 @pytest.mark.unit
 def test_build_biotope_hyperlink():
     result = build_biotope_hyperlink(
-        "https://example.com/biotope/1001",
-        1001,
+        id_biotop=1001,
+        url_source="https://api.hamburg.de/biotope/items?f=html",
+        url_erhebungsbogen="https://example.com/biotope/1001",
     )
-    assert result.hyperlink_001 == "https://example.com/biotope/1001"
+
+    assert result.hyperlink_001 == "https://api.hamburg.de/biotope/items?f=html&id_biotop=1001"
     assert "1001" in result.hyperlink_001_bemerkung
+    assert result.links[1].url == "https://example.com/biotope/1001"
+    assert "1001" in result.links[1].bemerkung
+
+
+@pytest.mark.unit
+def test_build_biotope_hyperlink_source_without_query():
+    result = build_biotope_hyperlink(id_biotop=1001, url_source="https://api.hamburg.de/biotope/items")
+
+    assert result.hyperlink_001 == "https://api.hamburg.de/biotope/items?id_biotop=1001"
+
+
+@pytest.mark.unit
+def test_load_biotope_records_without_url_source(tmp_path):
+    path = tmp_path / "biotopes.json"
+    path.write_text(json.dumps(_feature_collection(_POINT)), encoding="utf-8")
+
+    records = load_biotope_records(path, is_protected=True)
+
+    assert records[0].url_source == ""
+    assert records[0].psets["Pset_Hyperlink"].hyperlink_001 == ""
 
 
 @pytest.mark.unit
 def test_build_biotope_hyperlink_without_url():
-    result = build_biotope_hyperlink("", 1001)
+    result = build_biotope_hyperlink(id_biotop=1001, url_source="", url_erhebungsbogen="")
 
     assert result.hyperlink_001 == ""
-    assert "Kein Erhebungsbogen verfügbar" in result.hyperlink_001_bemerkung
+    assert "Kein Link zu den Biotopkataster-Daten verfügbar" in result.hyperlink_001_bemerkung
+    assert result.links[1].url == ""
+    assert "Kein Erhebungsbogen verfügbar" in result.links[1].bemerkung
 
 
 @pytest.mark.unit
-def test_map_hh_biotope_description():
+def test_map_hh_biotope_description_new_dictionary():
     result = map_biotope_type_hh_descriptions(
-        "NRT",
-        {"NRT": "Schilf-Röhricht"},
+        "XYZ",
+        {"XYZ": "Beschreibung für neuen Code XYZ"},
     )
 
-    assert result == "Schilf-Röhricht"
+    assert result == "Beschreibung für neuen Code XYZ"
+
+
+@pytest.mark.unit
+def test_map_hh_biotope_description_load_dictionary():
+    result = map_biotope_type_hh_descriptions("LOA")
+
+    assert result == "Obstbaumplantage"
 
 
 @pytest.mark.unit
 def test_map_biotope_description_unknown_code():
-    assert (
-        map_biotope_type_hh_descriptions(
-            "UNKNOWN",
-            {"NRT": "Schilf-Röhricht"},
-        )
-        == ""
-    )
+    assert map_biotope_type_hh_descriptions("UNKNOWN") == ""
+
+
+@pytest.mark.unit
+def test_map_biotope_description_empty_code():
+    assert map_biotope_type_hh_descriptions("") == ""
 
 
 @pytest.mark.unit
@@ -391,7 +501,7 @@ def test_map_hh_biotope_description_trims_code(code, expected):
 
 
 @pytest.mark.unit
-def test_map_bkompv_code():
+def test_map_bkompv_code_new_dictionary():
     assert (
         map_biotope_type_bkompv_codes(
             "NRT",
@@ -399,3 +509,8 @@ def test_map_bkompv_code():
         )
         == "38.02.01"
     )
+
+
+@pytest.mark.unit
+def test_map_bkompv_code_load_dictionary():
+    assert map_biotope_type_bkompv_codes("NRT") == "38.02.01"
