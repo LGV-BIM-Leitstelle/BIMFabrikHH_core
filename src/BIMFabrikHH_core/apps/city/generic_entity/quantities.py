@@ -19,14 +19,13 @@ print(qty.gross_area_m2, qty.slope_deg)
 from __future__ import annotations
 
 import math
-from typing import List, Optional, Sequence
+from typing import Sequence
 
 import numpy as np
 from pydantic import BaseModel, Field
 
 from BIMFabrikHH_core.apps.city.generic_entity.models import BoundaryPolygon, Point3
 from BIMFabrikHH_core.data_models.pydantic_psets_city_model import Pset_BIMFabrikHH_Quantities
-
 
 # ---------------------------------------------------------------------------
 # Result model
@@ -200,7 +199,6 @@ __all__ = [
     "FaceQuantities",
     "Pset_BIMFabrikHH_Quantities",
     "compute_boundary_quantities",
-    "compute_building_quantities",
     "face_quantities_to_pset",
     "polygon_gross_area",
     "polygon_perimeter",

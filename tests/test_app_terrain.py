@@ -6,13 +6,11 @@ Delaunay mesh generator, and the record-builder guard for empty input.
 """
 
 from pathlib import Path
-
-import numpy as np
-import pytest
+from xml.etree import ElementTree as ET
 
 import ifcopenshell
-
-from xml.etree import ElementTree as ET
+import numpy as np
+import pytest
 
 from BIMFabrikHH_core.apps.terrain import (
     GuideRing,
@@ -38,6 +36,7 @@ from BIMFabrikHH_core.apps.terrain.processing import (
     smooth_flowing_water_z,
     snap_vertices_to_planar_water_z,
 )
+from BIMFabrikHH_core.data_models import RequestParams
 from BIMFabrikHH_core.data_models.nutzung import (
     ALKIS_NUTZUNG_WEITERE_GEOJSON,
     DEFAULT_NUTZARTEN,
@@ -47,7 +46,6 @@ from BIMFabrikHH_core.data_models.nutzung import (
     pset_for_parcel_group,
     write_nutzung_geojson,
 )
-from BIMFabrikHH_core.data_models import RequestParams
 from BIMFabrikHH_core.data_models.params_bbox import BoundingBoxParams
 
 # ---------------------------------------------------------------------------
@@ -147,9 +145,7 @@ def test_filter_bruchkante_segments_dedupes_and_drops_crop_frame() -> None:
         [3, 1],
         [1, 2],
     ]
-    kept, n_duplicate, n_frame = filter_bruchkante_segments(
-        points, segments, bbox_utm=bbox, eps=1e-3
-    )
+    kept, n_duplicate, n_frame = filter_bruchkante_segments(points, segments, bbox_utm=bbox, eps=1e-3)
     assert n_duplicate == 2
     assert n_frame == 2
     assert kept == [[1, 3]]
@@ -183,8 +179,8 @@ def test_generate_constrained_mesh_uses_pslg_not_conforming(monkeypatch: pytest.
         verts = np.asarray(data["vertices"], dtype=float)
         return {"vertices": verts, "triangles": np.array([[0, 1, 2]], dtype=int)}
 
-    import types
     import sys
+    import types
 
     fake_mod = types.ModuleType("triangle")
     fake_mod.triangulate = fake_triangulate
@@ -429,7 +425,14 @@ def test_collect_guide_rings_drops_rings_outside_bbox() -> None:
 
 def test_split_mesh_by_nutzart_keeps_unknown_types() -> None:
     mesh = TerrainMesh(
-        vertices=[[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [1.0, 2.0, 0.0], [10.0, 10.0, 0.0], [12.0, 10.0, 0.0], [11.0, 12.0, 0.0]],
+        vertices=[
+            [0.0, 0.0, 0.0],
+            [2.0, 0.0, 0.0],
+            [1.0, 2.0, 0.0],
+            [10.0, 10.0, 0.0],
+            [12.0, 10.0, 0.0],
+            [11.0, 12.0, 0.0],
+        ],
         faces=[[0, 1, 2], [3, 4, 5]],
     )
     park = GuideRing(

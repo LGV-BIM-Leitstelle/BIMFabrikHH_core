@@ -17,9 +17,7 @@ Lesser General Public License for more details.
 You should have received a copy of the GNU Lesser General Public
 License along with this library; if not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
-"""
 
-"""
 Tree modeling applications for BIMFabrikHH.
 
 Two record-builder apps share the same ``TreeRecord`` input contract:
@@ -47,10 +45,10 @@ from .processing import (
     build_tree_psets,
     calculate_tree_trunk_height,
     check_positions_in_dgm_crs,
-    full_tree_height,
     collect_pydantic_psets,
     dataframe_to_records,
     drape_records_on_dgm,
+    full_tree_height,
     resolve_tree_dimensions,
     transform_record_positions,
     tree_crown_detail_from_containers,

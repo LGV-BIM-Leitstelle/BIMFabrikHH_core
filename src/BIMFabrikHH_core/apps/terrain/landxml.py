@@ -28,10 +28,7 @@ logger = get_logger("terrain_landxml")
 
 _LANDXML_NS = "http://www.landxml.org/schema/LandXML-1.2"
 _XSI_NS = "http://www.w3.org/2001/XMLSchema-instance"
-_SCHEMA_LOCATION = (
-    "http://www.landxml.org/schema/LandXML-1.2 "
-    "http://www.landxml.org/schema/LandXML-1.2/LandXML-1.2.xsd"
-)
+_SCHEMA_LOCATION = "http://www.landxml.org/schema/LandXML-1.2 http://www.landxml.org/schema/LandXML-1.2/LandXML-1.2.xsd"
 
 
 def _iter_triangles(faces: Sequence[Sequence[int]]) -> List[Tuple[int, int, int]]:

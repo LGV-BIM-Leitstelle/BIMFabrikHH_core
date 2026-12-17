@@ -155,13 +155,7 @@ def sample_elevations_for_points(
             with open_geotiff(path) as src:
                 bounds = src.bounds
                 todo = np.isnan(elevations)
-                in_raster = (
-                    todo
-                    & (x >= bounds.left)
-                    & (x <= bounds.right)
-                    & (y >= bounds.bottom)
-                    & (y <= bounds.top)
-                )
+                in_raster = todo & (x >= bounds.left) & (x <= bounds.right) & (y >= bounds.bottom) & (y <= bounds.top)
                 if not np.any(in_raster):
                     continue
                 sampled = sample_elevations_from_raster(src, x[in_raster], y[in_raster])

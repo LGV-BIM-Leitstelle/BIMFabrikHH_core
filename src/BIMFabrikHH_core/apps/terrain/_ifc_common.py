@@ -18,9 +18,9 @@ from typing import Dict, List, Optional, Sequence, Tuple, Union
 
 from pydantic import BaseModel
 
+from BIMFabrikHH_core.data_models.nutzung import PARCELS_LABEL
 from BIMFabrikHH_core.data_models.pydantic_psets_BIMHH import default_bim_hamburg_hyperlink
 from BIMFabrikHH_core.data_models.pydantic_psets_terrain import Pset_Objektinformation_DGM
-from BIMFabrikHH_core.data_models.nutzung import PARCELS_LABEL
 
 RgbTuple = Union[Tuple[float, float, float], Tuple[int, int, int]]
 
@@ -107,9 +107,7 @@ def terrain_part_style(
     leftover ``DGM`` part and any unknown label.
     """
     part_color = color_for_label(label, color)
-    part_layer = TERRAIN_NUTZART_LAYER.get(
-        label, cad_layer if label == "DGM" else f"_BIM_DGM_{safe_label(label)}"
-    )
+    part_layer = TERRAIN_NUTZART_LAYER.get(label, cad_layer if label == "DGM" else f"_BIM_DGM_{safe_label(label)}")
     part_name = name if label == "DGM" else f"{name}_{safe_label(label)}"
     return part_name, part_color, part_layer
 

@@ -26,9 +26,14 @@ import time
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple, Union
 
-from ifcfactory import (BIMFactoryElement, Circle, Cylinder, Extrusion,
-                        Material, MeshRepresentation, Rect, Style, Transform)
-from numpy import array
+from ifcfactory import (
+    BIMFactoryElement,
+    Cylinder,
+    Material,
+    MeshRepresentation,
+    Style,
+    Transform,
+)
 from pydantic import BaseModel
 
 from BIMFabrikHH_core.config.logging_config import get_logger
@@ -36,13 +41,14 @@ from BIMFabrikHH_core.core.geometry import local_transformer, place_basepoint
 from BIMFabrikHH_core.core.georeferencing import CoordinateTransformer, local_height, warn_if_degree_coordinates
 from BIMFabrikHH_core.core.model_creator import georeference_options, georeference_site, init_ifc_project
 from BIMFabrikHH_core.core.ogc_extractor import extract_psets_basepoint
-from BIMFabrikHH_core.data_models.boreholes import (BoreholeLayer,
-                                                    BoreholeRecord,
-                                                    collect_borehole_psets,
-                                                    collect_groundwater_psets)
+from BIMFabrikHH_core.data_models.boreholes import (
+    BoreholeLayer,
+    BoreholeRecord,
+    collect_borehole_psets,
+    collect_groundwater_psets,
+)
 from BIMFabrikHH_core.data_models.params_tree import RequestParams
-from BIMFabrikHH_core.data_models.pydantic_georeferencing import \
-    CoordinateOperation
+from BIMFabrikHH_core.data_models.pydantic_georeferencing import CoordinateOperation
 from BIMFabrikHH_core.data_models.pydantic_psets_BIMHH import Pset_Hyperlink
 
 logger = get_logger("boreholes_generic_app")
@@ -148,12 +154,7 @@ def _square_element_from_water(
     material = Material(name="WATER01", category="water", rgb=water_color, transparency=transparency)
 
     h = 0.5 * length
-    vertices = [
-        (-h, -h, 0),
-        (-h, +h, 0),
-        (+h, +h, 0),
-        (+h, -h, 0)
-    ]
+    vertices = [(-h, -h, 0), (-h, +h, 0), (+h, +h, 0), (+h, -h, 0)]
 
     faces = [[0, 1, 2, 3]]
 
@@ -260,9 +261,7 @@ class BoreholesGenericApp:
             _t0 = time.perf_counter()
             if transformer is not None and not transformer.is_identity:
                 xs, ys = transformer.transform_xy_batch(eastings, northings)
-                records = [
-                    rec.model_copy(update={"easting": x, "northing": y}) for rec, x, y in zip(records, xs, ys)
-                ]
+                records = [rec.model_copy(update={"easting": x, "northing": y}) for rec, x, y in zip(records, xs, ys)]
             model_builder = init_ifc_project(
                 request_params=request_params,
                 **georeference_options(transformer, coordinate_operation),

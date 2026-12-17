@@ -36,8 +36,7 @@ _DEFAULT_CYLINDER_RADIUS_M = 0.5
 _DEFAULT_WATER_SQUARE_LENGTH = 3.0
 _DEFAULT_BASEPOINT_SIZE = 8.0
 _MISSING_RS = (
-    "BoreholesRustApp needs bimfabrikhh_core_rs in this environment. "
-    "Install with `pip install bimfabrikhh-core-rs`."
+    "BoreholesRustApp needs bimfabrikhh_core_rs in this environment. Install with `pip install bimfabrikhh-core-rs`."
 )
 
 RgbTuple = Union[Tuple[float, float, float], Tuple[int, int, int]]
@@ -184,9 +183,7 @@ class BoreholesRustApp:
             xs, ys = transformer.transform_xy_batch(
                 [record.easting for record in records], [record.northing for record in records]
             )
-            records = [
-                record.model_copy(update={"easting": x, "northing": y}) for record, x, y in zip(records, xs, ys)
-            ]
+            records = [record.model_copy(update={"easting": x, "northing": y}) for record, x, y in zip(records, xs, ys)]
         solids = _solids(
             records,
             cylinder_radius_m=cylinder_radius_m,

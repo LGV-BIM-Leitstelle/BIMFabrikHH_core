@@ -390,10 +390,12 @@ poetry run pytest
 # Install development dependencies
 poetry install --with dev
 
-# Run linting
-poetry run black src/ tests/
-poetry run isort src/ tests/
-poetry run autoflake --in-place --remove-all-unused-imports src/ tests/
+# Run ruff on every commit (once per clone)
+poetry run pre-commit install
+
+# Format, sort imports and lint
+poetry run ruff format .
+poetry run ruff check --fix .
 
 # Run tests
 poetry run pytest

@@ -1282,7 +1282,7 @@ objektartenkatalog_hamburg = {
     "19006_2133": "Festlegung STN 3. und 5. Ordnung, Pfeilerkopf 16x16 cm, Bezugspunkt Bolzen oder Rotgußkappe im Fels",
     "19006_2134": "Festlegung TP-Feld, Pfeilerkopf 25x25 cm, Bezugspunkt Platte 35x35 cm",
     "19006_2135": (
-        'Festlegung RBP-Feld, Pfeilerkopf 16x16 cm mit Gravur "TP" und "Dreieck", Bezugspunkt Platte ' "30x30-35x35 cm"
+        'Festlegung RBP-Feld, Pfeilerkopf 16x16 cm mit Gravur "TP" und "Dreieck", Bezugspunkt Platte 30x30-35x35 cm'
     ),
     "19006_2140": "Plattformbolzen mit Aufschrift TP",
     "19006_2150": "Turmbolzen mit Aufschrift TP",
@@ -1451,7 +1451,7 @@ objektartenkatalog_hamburg = {
     "19006_4150": "Stehniete, Messing (Durchmesser 3 cm, Aufschrift SFP)",
     "19006_4160": "Messplakette, Aufschrift",
     "19006_5100": (
-        "Gewindebolzen (höchste Stelle, Mitte) auf Metallplatte (Betonpfeiler mit Fundament im festen " "Erdboden)"
+        "Gewindebolzen (höchste Stelle, Mitte) auf Metallplatte (Betonpfeiler mit Fundament im festen Erdboden)"
     ),
     "19006_5150": "Oberfläche der Metallplatte (höchste Stelle, Mitte) (Betonpfeiler mit Fundament im festen Erdboden)",
     "19006_5200": "Gewindebolzen (höchste Stelle, Mitte) auf Metallplatte (Gemauerter Pfeiler auf einem Bauwerk)",
@@ -2722,7 +2722,7 @@ objektartenkatalog_hamburg = {
     "11003_2133": "Festlegung STN 3. und 5. Ordnung, Pfeilerkopf 16x16 cm, Bezugspunkt Bolzen oder Rotgußkappe im Fels",
     "11003_2134": "Festlegung TP-Feld, Pfeilerkopf 25x25 cm, Bezugspunkt Platte 35x35 cm",
     "11003_2135": (
-        'Festlegung RBP-Feld, Pfeilerkopf 16x16 cm mit Gravur "TP" und "Dreieck", Bezugspunkt Platte ' "30x30-35x35 cm"
+        'Festlegung RBP-Feld, Pfeilerkopf 16x16 cm mit Gravur "TP" und "Dreieck", Bezugspunkt Platte 30x30-35x35 cm'
     ),
     "11003_2140": "Plattformbolzen mit Aufschrift TP",
     "11003_2150": "Turmbolzen mit Aufschrift TP",
@@ -2891,7 +2891,7 @@ objektartenkatalog_hamburg = {
     "11003_4150": "Stehniete, Messing (Durchmesser 3 cm, Aufschrift SFP)",
     "11003_4160": "Messplakette, Aufschrift",
     "11003_5100": (
-        "Gewindebolzen (höchste Stelle, Mitte) auf Metallplatte (Betonpfeiler mit Fundament im festen " "Erdboden)"
+        "Gewindebolzen (höchste Stelle, Mitte) auf Metallplatte (Betonpfeiler mit Fundament im festen Erdboden)"
     ),
     "11003_5150": "Oberfläche der Metallplatte (höchste Stelle, Mitte) (Betonpfeiler mit Fundament im festen Erdboden)",
     "11003_5200": "Gewindebolzen (höchste Stelle, Mitte) auf Metallplatte (Gemauerter Pfeiler auf einem Bauwerk)",

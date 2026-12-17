@@ -1,0 +1,10 @@
+# Runs ruff on the staged Python files before every commit.
+# Activate once per clone: poetry run pre-commit install
+# Keep rev on the ruff version in poetry.lock, so the hook and `poetry run ruff` agree.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format

@@ -32,8 +32,7 @@ logger = get_logger("trees_rust_app")
 
 _DEFAULT_OUTPUT_NAME = "output_trees_rust.ifc"
 _MISSING_RS = (
-    "TreesRustApp needs bimfabrikhh_core_rs in this environment. "
-    "Install with `pip install bimfabrikhh-core-rs`."
+    "TreesRustApp needs bimfabrikhh_core_rs in this environment. Install with `pip install bimfabrikhh-core-rs`."
 )
 
 

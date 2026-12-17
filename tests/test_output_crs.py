@@ -35,9 +35,9 @@ from BIMFabrikHH_core.data_models import TreeRecord, check_projected_epsg, check
 from BIMFabrikHH_core.data_models.biotopes import BiotopeRecord, BiotopeShape
 from BIMFabrikHH_core.data_models.boreholes import BoreholeLayer, BoreholeRecord
 from BIMFabrikHH_core.data_models.flurstuecke import FlurstueckRecord
+from BIMFabrikHH_core.data_models.nutzung import NutzungRecord
 from BIMFabrikHH_core.data_models.params_tree import BoundingBoxParams, RequestParams
 from BIMFabrikHH_core.data_models.pydantic_georeferencing import CoordinateSystem, CoordinateSystemTemplates
-from BIMFabrikHH_core.data_models.nutzung import NutzungRecord
 from BIMFabrikHH_core.data_models.terrain_mesh import TerrainMesh
 from BIMFabrikHH_core.data_models.wasserschutzgebiete import WasserschutzgebietRecord
 
@@ -80,7 +80,9 @@ def _has_georeferencing(path: Path) -> bool:
 
 
 def _has_basepoint(path: Path) -> bool:
-    return any(p.Name and "Nullpunkt" in p.Name for p in ifcopenshell.open(str(path)).by_type("IfcBuildingElementProxy"))
+    return any(
+        p.Name and "Nullpunkt" in p.Name for p in ifcopenshell.open(str(path)).by_type("IfcBuildingElementProxy")
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -434,16 +436,19 @@ def test_trees_rust_writes_same_crs_header_as_generic(tmp_path: Path) -> None:
     rust = TreesRustApp.build_ifc([_tree()], output_path=tmp_path / "rust.ifc", **epsg)
     generic = TreesGenericApp.build_ifc([_tree()], output_path=tmp_path / "generic.ifc", **epsg)
     assert _crs_header(rust) == _crs_header(generic)
-    assert _crs_header(rust)[:4] == ("EPSG:10285", CoordinateSystem.from_epsg(GK).description, "ETRS89/DREF91/2016", "EPSG:7837")
+    assert _crs_header(rust)[:4] == (
+        "EPSG:10285",
+        CoordinateSystem.from_epsg(GK).description,
+        "ETRS89/DREF91/2016",
+        "EPSG:7837",
+    )
 
 
 def test_trees_rust_without_source_writes_no_georeferencing(tmp_path: Path) -> None:
     pytest.importorskip("bimfabrikhh_core_rs")
     from BIMFabrikHH_core.apps.trees.generic_rust.app import TreesRustApp
 
-    path = TreesRustApp.build_ifc(
-        [_tree()], output_path=tmp_path / "trees.ifc", bbox_wgs84=HAMBURG_BBOX_TUPLE
-    )
+    path = TreesRustApp.build_ifc([_tree()], output_path=tmp_path / "trees.ifc", bbox_wgs84=HAMBURG_BBOX_TUPLE)
     assert not _has_georeferencing(path)
     assert not _has_basepoint(path)
     assert _nearest(path, POINT_25832) < 5.0
@@ -705,9 +710,7 @@ def _tile_without_srs_name(tmp_path: Path) -> Path:
 @pytest.mark.parametrize("app_name", ["generic", "rust"])
 def test_city_transforms_source_to_output(app_name: str, tmp_path: Path) -> None:
     utm = _city_ifc(app_name, tmp_path / "utm.ifc", RequestParams(source_epsg=25832, vertical_epsg=7837))
-    gk = _city_ifc(
-        app_name, tmp_path / "gk.ifc", RequestParams(source_epsg=25832, output_epsg=GK, vertical_epsg=7837)
-    )
+    gk = _city_ifc(app_name, tmp_path / "gk.ifc", RequestParams(source_epsg=25832, output_epsg=GK, vertical_epsg=7837))
     utm_points, gk_points = _world_points(utm), _world_points(gk)
     expected_x, expected_y = Transformer.from_crs(25832, GK, always_xy=True).transform(
         utm_points[:, 0], utm_points[:, 1]
@@ -715,7 +718,12 @@ def test_city_transforms_source_to_output(app_name: str, tmp_path: Path) -> None
     assert np.allclose(gk_points[:, 0], expected_x, atol=1e-3)
     assert np.allclose(gk_points[:, 1], expected_y, atol=1e-3)
     assert np.array_equal(gk_points[:, 2], utm_points[:, 2])
-    assert _crs_header(gk)[:4] == ("EPSG:10285", CoordinateSystem.from_epsg(GK).description, "ETRS89/DREF91/2016", "EPSG:7837")
+    assert _crs_header(gk)[:4] == (
+        "EPSG:10285",
+        CoordinateSystem.from_epsg(GK).description,
+        "ETRS89/DREF91/2016",
+        "EPSG:7837",
+    )
 
 
 def test_city_generic_and_rust_write_the_same_points(tmp_path: Path) -> None:

@@ -35,7 +35,6 @@ from pathlib import Path
 from typing import Callable, List, Optional, Sequence, Tuple, Union
 
 from ifcfactory import BIMFactoryElement, MeshRepresentation, Style
-from pydantic import BaseModel
 
 from BIMFabrikHH_core.apps.city._ifc_common import (
     clean_polygon_ring,
@@ -60,7 +59,6 @@ from BIMFabrikHH_core.data_models.pydantic_psets_BIMHH import (
 )
 from BIMFabrikHH_core.data_models.pydantic_psets_city_model import (
     Building,
-    Pset_Objektinformation_CityModel,
     city_attrs_to_pset,
 )
 

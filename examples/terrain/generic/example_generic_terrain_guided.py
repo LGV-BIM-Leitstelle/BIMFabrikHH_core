@@ -29,6 +29,7 @@ from local_dgm import EXAMPLE_BBOX, dgm_tile_paths, example_guide_records
 
 logger = get_logger()
 
+
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Guided DGM example (IFC, optional LandXML).")
     parser.add_argument(

@@ -54,8 +54,7 @@ _DEFAULT_OUTPUT_NAME = "output_dgm_rust.ifc"
 #: Same as TerrainGenericApp.
 _DEFAULT_BASEPOINT_SIZE: float = 5.0
 _MISSING_RS = (
-    "TerrainRustApp needs bimfabrikhh_core_rs in this environment. "
-    "Install with `pip install bimfabrikhh-core-rs`."
+    "TerrainRustApp needs bimfabrikhh_core_rs in this environment. Install with `pip install bimfabrikhh-core-rs`."
 )
 
 

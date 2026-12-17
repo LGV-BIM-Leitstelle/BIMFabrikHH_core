@@ -35,8 +35,8 @@ from BIMFabrikHH_core.core.georeferencing.extract_elevation import (
 )
 from BIMFabrikHH_core.core.ogc_extractor import strip_closing_duplicate_xy
 from BIMFabrikHH_core.data_models.nutzung import (
-    PARCELS_LABEL,
     PARCEL_NUTZARTEN,
+    PARCELS_LABEL,
     nutzung_split_label,
 )
 from BIMFabrikHH_core.data_models.terrain_mesh import TerrainMesh
@@ -470,12 +470,7 @@ def _point_on_crop_frame(
 ) -> bool:
     """True when ``(x, y)`` lies on the umring rectangle (clip artefact)."""
     min_x, min_y, max_x, max_y = bbox_utm
-    return (
-        abs(x - min_x) <= eps
-        or abs(x - max_x) <= eps
-        or abs(y - min_y) <= eps
-        or abs(y - max_y) <= eps
-    )
+    return abs(x - min_x) <= eps or abs(x - max_x) <= eps or abs(y - min_y) <= eps or abs(y - max_y) <= eps
 
 
 def filter_bruchkante_segments(
@@ -755,8 +750,7 @@ def generate_constrained_mesh(
         import triangle as tr
     except ImportError as exc:
         raise ImportError(
-            "Hard Bruchkanten need the 'triangle' package (Shewchuk Triangle). "
-            "Install it with: pip install triangle"
+            "Hard Bruchkanten need the 'triangle' package (Shewchuk Triangle). Install it with: pip install triangle"
         ) from exc
 
     index_of: dict[Tuple[float, float], int] = {}
@@ -812,9 +806,7 @@ def generate_constrained_mesh(
         return [], []
 
     frame_eps = 10.0 ** (-snap_decimals)
-    segments, n_duplicate, n_frame = filter_bruchkante_segments(
-        points_xy, segments, bbox_utm=bbox_utm, eps=frame_eps
-    )
+    segments, n_duplicate, n_frame = filter_bruchkante_segments(points_xy, segments, bbox_utm=bbox_utm, eps=frame_eps)
     if n_duplicate or n_frame:
         logger.info(
             "Dropped %d duplicate and %d crop-frame Bruchkante segment(s); %d kept",
@@ -1127,9 +1119,7 @@ def _triangulate_polygon_xy(xy: np.ndarray) -> Tuple[np.ndarray, List[List[int]]
         return np.asarray(xy, dtype=float), []
     pts = np.asarray(xy, dtype=float)
     n = len(pts)
-    segments = np.column_stack(
-        (np.arange(n, dtype=np.int32), np.roll(np.arange(n, dtype=np.int32), -1))
-    )
+    segments = np.column_stack((np.arange(n, dtype=np.int32), np.roll(np.arange(n, dtype=np.int32), -1)))
     try:
         import triangle as tr
 
@@ -1704,9 +1694,7 @@ def extract_mesh_adaptive(
     if guide_rings:
         water_rings = [r for r in guide_rings if r.nutzart in WATER_EMPTY_INTERIOR]
         if water_rings:
-            x_coords, y_coords, z_values = drop_points_inside_rings(
-                x_coords, y_coords, z_values, water_rings
-            )
+            x_coords, y_coords, z_values = drop_points_inside_rings(x_coords, y_coords, z_values, water_rings)
         flatten_planar_water_z(guide_rings, guide_rings_z)
         smooth_flowing_water_z(guide_rings, guide_rings_z)
         if water_meshes is not None:

@@ -39,12 +39,11 @@ requests = "^2.34.2"
 triangle = "^20250106"
 
 [tool.poetry.group.dev.dependencies]
-black = "*"
 pytest = "*"
 pytest-mock = "*"
 pytest-cov = "*"
-isort = "*"
-autoflake = "*"
+ruff = "*"
+pre-commit = "*"
 ipykernel = "*"
 
 
@@ -54,9 +53,12 @@ build-backend = "poetry.core.masonry.api"
 
 [tool.ruff]
 line-length = 120
+target-version = "py311"
 
-[tool.black]
-line-length = 120
+[tool.ruff.lint]
+# Pyflakes and the basic pycodestyle errors, plus import sorting (replaces isort).
+# Listed explicitly so a newer ruff with a larger default set does not change the checks.
+select = ["E4", "E7", "E9", "F", "I"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

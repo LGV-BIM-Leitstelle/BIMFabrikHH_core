@@ -120,8 +120,7 @@ def main() -> None:
 
     logger.info(f"Benchmark: DGM basic vs generic (IFC in {here})")
     logger.info(
-        "  Basic:   TerrainBasicApp   (ifcopenshell.api)\n"
-        "  Generic: TerrainGenericApp (ifcfactory BIMFactoryElement)"
+        "  Basic:   TerrainBasicApp   (ifcopenshell.api)\n  Generic: TerrainGenericApp (ifcfactory BIMFactoryElement)"
     )
 
     # Build the mesh once and reuse it for both apps, so the IFC-writing
