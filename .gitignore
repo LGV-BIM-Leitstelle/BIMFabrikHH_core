@@ -1,6 +1,7 @@
-# Ignore IDE settings of PyCharm/VSCode
+# Ignore IDE settings of PyCharm/VSCode/OpenIDEA
 .idea/
 .vscode/
+.openidea/
 
 *.ifc
 *.log
